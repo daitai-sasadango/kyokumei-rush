@@ -1,87 +1,113 @@
-// Original artwork, drawn locally. 4:5 for social feeds, no external images/fonts.
-import {TITLES,titleFor} from './titles.js';
+// Original artwork, drawn locally. 4:5 for social feeds, no external images.
+// The position is the hero, the hall fills up as it rises, and one small quiz invites replies.
+// Avoid ctx.filter (missing in older Safari) and per-light shadows (slow on phones).
+import {titleFor} from './titles.js';
+import {quizFor,quizBlocks,random,isQuiz} from './quiz.js';
 const font='"KR Rounded","Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
-const numfont='"KR Rounded",Arial,Helvetica,system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
+const W=1080,H=1350,FLOOR=930,HUES=['#6ff2e4','#aeb0ff','#ffa6d3'],GOLD='#ffd76a',PAPER='#ffffff',DIM='#dfe3ff';
+// One entry per level in titles.js: block rows, light colour, hall colour, number of penlights.
+const SCENES=[
+ [['オーディション','挑戦中'],'#7f9bd0','#24345c',14],
+ [['研究生'],'#6ff2e4','#1c4a5e',60],
+ [['正規','メンバー'],'#7fd0ff','#1d3f72',120],
+ [['アンダー','ガールズ'],'#8fb0ff','#2a3680',200],
+ [['選抜','メンバー'],'#b59bff','#43288a',300],
+ [['神7'],'#ff9fd6','#6b2470',420],
+ [['センター'],'#ffc27a','#7a2f55',560],
+ [['絶対的','センター'],GOLD,'#8a4a1c',760]
+];
 // Canvas text does not wait for web fonts by itself. Give up after a few seconds and draw with a device font.
 export const fontsReady=globalThis.document?.fonts?Promise.race([
  Promise.all([500,700,900].map(w=>document.fonts.load(w+' 20px "KR Rounded"','曲A1'))).catch(()=>{}),
  new Promise(done=>setTimeout(done,4000))
 ]):Promise.resolve();
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const byte=n=>Math.round(n).toString(16).padStart(2,'0');
+const mix=(a,b,t)=>{const y=rgb(b);return '#'+rgb(a).map((x,i)=>byte(x*t+y[i]*(1-t))).join('')};
+const alpha=(c,a)=>c+byte(a*255);
 export function createResultImage(result,{site=''}={}) {
- const c=document.createElement('canvas');c.width=1080;c.height=1350;
- const ctx=c.getContext('2d'),W=c.width,H=c.height;
- const palette={ink:'#10142e',paper:'#f9f7ff',cyan:'#85f5e8',violet:'#aeb4ff',pink:'#ffb9dc',dim:'#b4b9df',gold:'#ffe6a5'};
- const tracks=Array.isArray(result.songs)?result.songs.slice(0,3):[];
- const score=Math.max(0,Math.floor(Number(result.score)||0)),found=Math.max(0,Math.floor(Number(result.found)||0)),combo=Math.max(0,Math.floor(Number(result.maxCombo)||0));
- function round(x,y,w,h,r,fill,stroke){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{r=Math.min(r,w/2,h/2);ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
- function txt(value,x,y,size,color,weight=700,align='left',max=Infinity,f=font){let text=String(value);ctx.font=weight+' '+size+'px '+f;while(ctx.measureText(text).width>max&&size>20){size--;ctx.font=weight+' '+size+'px '+f}ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(text,x,y)}
- function line(x1,y1,x2,y2,color,width=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
- function star(x,y,r,color){ctx.beginPath();for(let i=0;i<8;i++){const a=-Math.PI/2+i*Math.PI/4,rr=i%2?r*.29:r;const xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;i===0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy)}ctx.closePath();ctx.fillStyle=color;ctx.fill()}
- function beam(x,tip,color){ctx.save();const g=ctx.createLinearGradient(x,0,tip,1000);g.addColorStop(0,color);g.addColorStop(1,'#00000000');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-12,0);ctx.lineTo(x+12,0);ctx.lineTo(tip+300,1080);ctx.lineTo(tip-300,1080);ctx.closePath();ctx.fill();ctx.restore()}
- const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#172341');bg.addColorStop(.52,'#141530');bg.addColorStop(1,'#272142');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- beam(180,690,'#72eee52a');beam(900,380,'#b09aff30');
- // Subtle stage grid and the large ticket frame.
- for(let y=0;y<H;y+=43)line(0,y,W,y,'#a9c3ff0a');
- for(let x=0;x<W;x+=43)line(x,0,x,H,'#a9c3ff0a');
- round(42,42,996,1266,42,'#10162ab8','#8ef5e65c');
- round(61,61,958,1228,27,null,'#b5b8e02a');
- const edge=ctx.createLinearGradient(68,0,1012,0);edge.addColorStop(0,palette.cyan);edge.addColorStop(.47,palette.violet);edge.addColorStop(1,palette.pink);
- round(70,75,940,7,3,edge);
- // Branding: concert-lit letter cube, with a crisp editorial wordmark.
- // Same shape as logo.svg, drawn directly so the image never waits for a file.
- ctx.save();ctx.translate(86,101);ctx.scale(1.66,1.66);
- const logoBeam=ctx.createLinearGradient(22,30,56,22);logoBeam.addColorStop(0,palette.cyan);logoBeam.addColorStop(.5,palette.violet);logoBeam.addColorStop(1,palette.pink);
- ctx.fillStyle=logoBeam;ctx.fill(new Path2D('M22 15.6a3 3 0 0 1 2.4-2.9l28-5.6A3 3 0 0 1 56 10v31h-7V18.2L29 22.2V47h-7z'));
- round(7,37,22,20,6.5,palette.cyan);round(34,30,22,20,6.5,palette.pink);
- ctx.restore();
- txt('曲名ラッシュ',208,137,53,palette.paper,950,'left',760);
- txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
- line(93,231,987,231,'#bdc5ff40',2);
- // Main score reads first at any thumbnail size.
- const {name:title,comment,level,top:isTop}=titleFor(result),badgeColor=isTop?palette.gold:palette.cyan;
- ctx.font='950 46px '+font;
- round(93,246,Math.min(890,ctx.measureText(title).width+104),74,37,badgeColor);
- star(133,283,16,palette.ink);
- txt(title,163,285,46,palette.ink,950,'left',785);
- txt('今回のポジション',984,285,26,palette.dim,750,'right',300);
- txt(comment,96,356,33,palette.paper,850,'left',885);
- const scoreText=format(score);
- const sg=ctx.createLinearGradient(100,386,970,547);sg.addColorStop(0,'#fff');sg.addColorStop(.45,'#fff0b8');sg.addColorStop(1,'#77f4e7');
- ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,477,scoreText.length>7?141:189,sg,950,'left',800,numfont);
- const scoreEnd=91+ctx.measureText(scoreText).width;ctx.shadowBlur=0;
- txt('点',scoreEnd+14,518,58,palette.gold,900);
- // Seven steps from the audition to the top position, filled up to this round's position.
- const steps=TITLES.length-1,gap=10,stepW=(888-gap*(steps-1))/steps;
- for(let i=0;i<steps;i++)round(96+i*(stepW+gap),566,stepW,14,7,i<level?edge:'#5f638953');
- // Side-by-side data blocks; no extra decorative badges.
- const statY=610,statH=171;
- for(const [x,label,val,suffix,color] of [[96,'最大コンボ',combo,'連',palette.pink],[552,'見つけた曲',found,'曲',palette.cyan]]){
-  round(x,statY,432,statH,25,'#f4f4ff0a','#b2b5e552');
-  round(x+17,statY+21,6,31,3,color);
-  txt(label,x+36,statY+38,28,palette.dim,800);
-  txt(format(val)+suffix,x+28,statY+111,70,palette.paper,900,'left',374);
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d'),whole=n=>Math.max(0,Math.floor(Number(n)||0));
+ const score=whole(result.score),found=whole(result.found),combo=whole(result.maxCombo);
+ const {name,comment,level}=titleFor(result),[rows,light,hall,lights]=SCENES[level]??SCENES[0];
+ const next=random([score,found,combo,name].join('|'));
+ const fade=(gradient,...stops)=>{for(const [at,color] of stops)gradient.addColorStop(at,color);return gradient};
+ function path(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
+ function text(value,x,y,size,color,{weight=900,align='center',max=960}={}){
+  const s=String(value);ctx.font=weight+' '+size+'px '+font;while(ctx.measureText(s).width>max&&size>16){size--;ctx.font=weight+' '+size+'px '+font}
+  ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(s,x,y);return size;
  }
- // Personalized mini setlist: the first three found, plus actual remaining count.
- const top=820;
- txt('曲名リスト',96,top,32,palette.paper,850);
- if(found>tracks.length)txt('ほか '+(found-tracks.length)+'曲',984,top,26,palette.cyan,800,'right',310);
- if(!tracks.length){round(96,864,888,116,18,'#f4f4ff08','#aeb4ff36');txt('次の90秒で、まずは1曲。',128,922,30,palette.dim,700,'left',815)}
- else tracks.forEach((name,i)=>{
-  const y=862+i*72;
-  round(96,y,888,62,16,'#f4f4ff08','#aeb4ff30');
-  const color=[palette.cyan,palette.pink,palette.violet][i];
-  round(111,y+10,42,42,10,color);
-  txt(String(i+1).padStart(2,'0'),132,y+31,22,palette.ink,900,'center',42,numfont);
-  txt(name,171,y+31,34,palette.paper,850,'left',785);
- });
- // Perforation-style ticket edge, tied to the challenge and hashtag.
- ctx.setLineDash([10,11]);line(68,1101,1012,1101,'#aeb4ff60',2);ctx.setLineDash([]);
- for(const x of [65,1015]){ctx.beginPath();ctx.arc(x,1101,14,0,Math.PI*2);ctx.fillStyle='#1d2440';ctx.fill();ctx.strokeStyle='#9badce4a';ctx.stroke()}
- txt('90秒で、何曲わかる？',96,1152,43,palette.paper,950,'left',880);
- txt('#曲名ラッシュ',96,1213,35,palette.cyan,850,'left',880);
- if(site)txt(site,96,1261,27,palette.paper,700,'left',620,numfont);
- txt('非公式ファンゲーム',984,1261,23,palette.dim,650,'right',430);
- star(965,1155,18,palette.gold);star(932,1184,9,palette.pink);
+ function block(x,y,s,label,hue,lit){
+  const r=s*.2,depth=s*.065;ctx.save();
+  if(lit){ctx.shadowColor=hue;ctx.shadowBlur=s*.42;path(x,y,s,s+depth,r);ctx.fillStyle=hue;ctx.fill();ctx.shadowBlur=0}
+  path(x,y+depth,s,s,r);ctx.fillStyle=mix(hue,'#0a0f26',lit?.62:.38);ctx.fill();
+  path(x,y,s,s,r);
+  ctx.fillStyle=lit?fade(ctx.createRadialGradient(x+s/2,y+s*.62,0,x+s/2,y+s*.55,s*.78),[0,PAPER],[.5,mix(hue,PAPER,.42)],[1,hue]):fade(ctx.createLinearGradient(x,y,x+s*.4,y+s),[0,mix(hue,'#1b2550',.46)],[.7,mix(hue,'#141b3f',.16)],[1,mix(hue,'#141b3f',.5)]);ctx.fill();
+  path(x+s*.055,y+s*.045,s*.89,s*.42,s*.17);ctx.fillStyle=fade(ctx.createLinearGradient(0,y,0,y+s*.47),[0,lit?'#ffffffee':'#ffffff85'],[1,'#ffffff05']);ctx.fill();
+  path(x+s*.011,y+s*.011,s*.978,s*.978,r);ctx.lineWidth=s*.022;ctx.strokeStyle=lit?PAPER:alpha(hue,.72);ctx.stroke();
+  if(!lit){ctx.shadowColor='#050a20';ctx.shadowBlur=s*.07;ctx.shadowOffsetY=s*.02}
+  const n=Array.from(label).length;ctx.font='900 '+s*(n===1?.6:n===2?.41:.29)+'px '+font;ctx.fillStyle=lit?'#0c1c38':PAPER;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x+s/2,y+s*.54);
+  ctx.restore();
+ }
+ function blockRow(labels,y,s,gap,hueAt,lit){const w=labels.length*(s+gap)-gap;labels.forEach((label,i)=>block((W-w)/2+i*(s+gap),y,s,label,hueAt(i),lit))}
+
+ // Hall
+ ctx.fillStyle=fade(ctx.createLinearGradient(0,0,0,H),[0,'#090d24'],[.45,mix(hall,'#0d1230',.62)],[.72,mix(hall,'#0d1230',.4)],[1,'#070a1c']);ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.fillStyle=fade(ctx.createRadialGradient(W/2,430,0,W/2,430,640),[0,alpha(light,.32+level*.02)],[.5,alpha(light,.12)],[1,alpha(light,0)]);ctx.fillRect(0,0,W,H);
+ const beams=2+level;
+ for(let i=0;i<beams;i++){
+  const u=i/(beams-1),from=60+u*(W-120),to=W/2+(u-.5)*-900,color=level>=5&&i%2?HUES[i%3]:light,end=FLOOR+60;
+  // Stacked cones give a soft edge without a blur filter.
+  for(let k=1;k<=10;k++){
+   const spread=140*k/10;ctx.fillStyle=fade(ctx.createLinearGradient(from,-30,to,end),[0,alpha(color,.075)],[.4,alpha(color,.014)],[1,alpha(color,0)]);
+   ctx.beginPath();ctx.moveTo(from-2*k,-30);ctx.lineTo(from+2*k,-30);ctx.lineTo(to+spread,end);ctx.lineTo(to-spread,end);ctx.fill();
+  }
+  ctx.fillStyle=fade(ctx.createRadialGradient(from,0,0,from,0,70),[0,'#ffffffcc'],[.25,alpha(color,.7)],[1,alpha(color,0)]);ctx.fillRect(from-70,0,140,80);
+ }
+ // Penlights: more people as the position rises.
+ ctx.lineCap='round';
+ for(let i=0;i<lights;i++){
+  const near=next(),x=next()*W,y=FLOOR+20+near*near*430,long=9+near*34,wide=2.2+near*6,lean=(next()-.5)*.7,pick=next();
+  const color=level>=5?[light,...HUES][Math.floor(pick*4)]:pick<.75?light:HUES[Math.floor(pick*3)],dx=Math.sin(lean)*long,dy=Math.cos(lean)*long;
+  for(const [scale,opacity,tone] of [[3.2,.16,color],[1,.35+.5*next(),mix(color,PAPER,.6)]]){ctx.globalAlpha=opacity;ctx.lineWidth=wide*scale;ctx.strokeStyle=tone;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y-dy);ctx.stroke()}
+ }
+ ctx.restore();
+ if(level>=6){
+  const top=level===7,colors=top?[GOLD,'#fff3c4','#ffb48f',PAPER]:[GOLD,...HUES];
+  for(let i=0;i<(top?150:80);i++){const s=6+next()*13,x=next()*W,y=next()*860,spin=next()*6.3,tone=next(),pick=next();
+   if(y<200&&Math.abs(x-W/2)<240)continue; // Keep the brand line clean.
+   ctx.save();ctx.translate(x,y);ctx.rotate(spin);ctx.globalAlpha=.45+tone*.55;ctx.fillStyle=colors[Math.floor(pick*colors.length)];ctx.fillRect(-s/2,-s/4,s,s/2);ctx.restore()}
+ }
+ ctx.fillStyle=fade(ctx.createLinearGradient(0,FLOOR-60,0,H),[0,'#070a1c00'],[.35,'#070a1c73'],[1,'#070a1ce0']);ctx.fillRect(0,FLOOR-60,W,H);
+
+ // Brand. Same shape as logo.svg, drawn directly so the image never waits for a file.
+ ctx.font='900 44px '+font;const left=(W-ctx.measureText('曲名ラッシュ').width-72)/2;
+ ctx.save();ctx.translate(left,42);ctx.scale(.94,.94);
+ ctx.fillStyle=fade(ctx.createLinearGradient(22,30,56,22),[0,'#85f5e8'],[.5,'#aeb4ff'],[1,'#ffb9dc']);ctx.fill(new Path2D('M22 15.6a3 3 0 0 1 2.4-2.9l28-5.6A3 3 0 0 1 56 10v31h-7V18.2L29 22.2V47h-7z'));
+ path(7,37,22,20,6.5);ctx.fillStyle='#85f5e8';ctx.fill();path(34,30,22,20,6.5);ctx.fillStyle='#ffb9dc';ctx.fill();ctx.restore();
+ text('曲名ラッシュ',left+72,90,44,PAPER,{align:'left'});
+
+ // Position
+ text('今回のポジション',W/2,174,34,DIM,{weight:700});
+ const longest=Math.max(...rows.map(row=>Array.from(row).length)),size=Math.min(rows.length>1?178:262,(980-(longest-1)*14)/longest);
+ rows.forEach((row,i)=>blockRow(Array.from(row),208+i*(size+26),size,14,()=>light,true));
+ const bottom=208+rows.length*(size+26)-26;
+ ctx.save();ctx.shadowColor='#000b';ctx.shadowBlur=16;ctx.shadowOffsetY=4;
+ text(comment,W/2,Math.max(bottom+82,572),46,PAPER);
+ const y=Math.max(bottom+262,772),digits=format(score);ctx.font='900 190px '+font;const width=Math.min(780,ctx.measureText(digits).width),start=(W-width-70)/2;
+ text(digits,start,y,190,fade(ctx.createLinearGradient(0,y-150,0,y),[0,PAPER],[.5,'#fff3c4'],[1,GOLD]),{align:'left',max:780});text('点',start+width+12,y,58,GOLD,{align:'left'});
+ text(!found?'次の90秒で、まずは1曲。':result.completed?'全曲コンプリート！':found+'曲正解・最大'+combo+'コンボ',W/2,Math.max(bottom+332,844),40,PAPER);
+ ctx.restore();
+
+ // Quiz for the people who see the post
+ const blocks=quizBlocks(isQuiz(result.quiz)?result.quiz:quizFor(result)),q=Math.min(136,(900-(blocks.length-1)*20)/blocks.length);
+ path(60,962,960,268,40);ctx.fillStyle='#0a1030e0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffffff45';ctx.stroke();
+ text('並べかえると、何の曲？',W/2,1027,46,PAPER);blockRow(blocks,1058,q,20,i=>HUES[i%3],false);
+
+ text('#曲名ラッシュ',62,1306,38,'#85f5e8',{align:'left'});
+ text('AKB48のシングル曲で遊ぶ非公式ファンゲーム',1018,site?1279:1306,23,DIM,{weight:700,align:'right',max:640});
+ if(site)text(site,1018,1313,25,PAPER,{weight:700,align:'right',max:640});
  return c;
 }
