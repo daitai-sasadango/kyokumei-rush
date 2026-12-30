@@ -21,10 +21,10 @@ globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>{const b=readFileSync
 const sound=new GameAudio();
 assert.equal(sound.ctx,null);
 assert.equal(await sound.unlock(),true);
-assert.equal(Object.keys(sound.buffers).length,7);
+assert.equal(Object.keys(sound.buffers).length,6);
 assert.equal(sound.ambient,null);
 sound.setPlaying(true);assert.ok(sound.ambient?.started);assert.equal(sound.musicGain.gain.value,.12);
-for(let i=0;i<50;i++)sound.play('tap1');
+for(let i=0;i<50;i++)sound.play('tap');
 assert.equal(sound.active.length,9);
 sound.update({muted:true});assert.equal(sound.effectsGain.gain.value,0);assert.equal(sound.musicGain.gain.value,0);assert.equal(sound.ambient,null);
 sound.update({muted:false,effects:45,bgm:5});assert.equal(sound.effectsGain.gain.value,.45);assert.equal(sound.musicGain.gain.value,.05);assert.ok(sound.ambient);
@@ -32,4 +32,4 @@ assert.deepEqual(new GameAudio().settings,{effects:45,bgm:5,muted:false});
 sound.setHidden(true);assert.equal(sound.ambient,null);assert.equal(sound.active.length,0);
 sound.setHidden(false);assert.ok(sound.ambient);
 sound.setPlaying(false);assert.equal(sound.ambient,null);
-console.log('Audio tests passed: defaults, 7 assets, volume isolation, mute, capped concurrency, persistence, visibility and BGM lifecycle.');
+console.log('Audio tests passed: defaults, 6 assets, volume isolation, mute, capped concurrency, persistence, visibility and BGM lifecycle.');

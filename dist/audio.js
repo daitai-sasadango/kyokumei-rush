@@ -2,7 +2,8 @@
 // No remote audio streams, tracking or automatic autoplay.
 const KEY='oshi-song-rush-audio-v1';
 const DEFAULTS=Object.freeze({effects:70,bgm:12,muted:false});
-const FILES={tap1:'tap1.wav',tap2:'tap2.wav',drop:'drop.wav',match:'match.wav',combo:'combo.wav',finish:'finish.wav',ambient:'ambient.mp3'};
+const FILES={tap:'tap.wav',drop:'drop.wav',match:'match.wav',combo:'combo.wav',finish:'finish.wav',ambient:'ambient.mp3'};
+const NOTES=[1,1.122,1.26,1.498,1.682,2];
 const clamp=n=>Number.isFinite(Number(n))?Math.max(0,Math.min(100,Math.round(Number(n)))):0;
 export function sanitizeAudioSettings(raw={}){
  if(!raw||typeof raw!=='object')raw={};
@@ -31,7 +32,7 @@ export class GameAudio {
     }));
    }
    if(this.ctx.state!=='running')await this.ctx.resume();
-   await this.ready;this.syncAmbient();return Boolean(this.buffers.tap1||this.buffers.tap2);
+   await this.ready;this.syncAmbient();return Boolean(this.buffers.tap);
   }catch{return false}
  }
  update(patch){
@@ -68,9 +69,10 @@ export class GameAudio {
   const voice={source,gain};this.active.push(voice);source.onended=()=>{this.active=this.active.filter(v=>v!==voice);source.disconnect();gain.disconnect()};
   source.start(c.currentTime+delay);
  }
- tap(softer=false){
+ // Each block in a row is one note higher; taking one back is a low, quiet note.
+ tap(step=0,off=false){
   const now=performance.now();if(now-this.lastTap<24)return;this.lastTap=now;
-  this.play(Math.random()<.52?'tap1':'tap2',{rate:.92+Math.random()*.17,volume:softer?.48:.78+Math.random()*.17});
+  this.play('tap',{rate:off?.8:NOTES[Math.min(step,NOTES.length-1)],volume:off?.45:.85});
  }
  correct(combo){
   this.play('match',{rate:1+Math.min(combo-1,5)*.028,volume:.83,delay:.035});
