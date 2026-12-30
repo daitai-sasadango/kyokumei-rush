@@ -297,7 +297,7 @@ function audioSettings(){
   head.append(title,number);wrap.append(head,range,el('small','',description));body.append(wrap);
  }
  if(state==='playing')body.append(el('p','dialog-note','音量調整中も時間は進みます。'));
- const sample=btn('secondary full-btn','効果音を試聴する',async()=>{if(sound.settings.muted){sound.update({muted:false});soundHUD()}const ok=await sound.unlock();if(!ok){toast('音声を利用できません。');return}if(sound.settings.effects===0){toast('効果音の音量を上げてください。');return}sound.tap();sound.play('tap2',{delay:.16,volume:.8});sound.play('match',{delay:.32,volume:.8});sound.play('drop',{delay:.56,volume:.7})});
+ const sample=btn('secondary full-btn','効果音を試聴する',async()=>{if(sound.settings.muted){sound.update({muted:false});soundHUD()}const ok=await sound.unlock();if(!ok){toast('音声を利用できません。');return}if(sound.settings.effects===0){toast('効果音の音量を上げてください。');return}sound.tap();sound.play('tap',{delay:.2,rate:1.04});sound.play('match',{delay:.5});sound.play('drop',{delay:1.65,volume:.8})});
  body.append(sample,btn('primary full-btn','閉じる',closeDialog));
 }
 $('soundToggle').addEventListener('click',()=>{const on=sound.settings.muted||(sound.settings.effects===0&&sound.settings.bgm===0);sound.update(on?{muted:false,...(sound.settings.effects===0&&sound.settings.bgm===0?{effects:70,bgm:12}:{})}:{muted:true});soundHUD();if(on)void sound.unlock()});

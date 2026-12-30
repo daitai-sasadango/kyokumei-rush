@@ -2,8 +2,8 @@
 // No remote audio streams, tracking or automatic autoplay.
 const KEY='oshi-song-rush-audio-v1';
 const DEFAULTS=Object.freeze({effects:70,bgm:12,muted:false});
-const FILES={tap:'tap.wav',drop:'drop.wav',match:'match.wav',combo:'combo.wav',finish:'finish.wav',ambient:'ambient.mp3'};
-const NOTES=[1,1.122,1.26,1.498,1.682,2];
+const FILES={tap:'tap.wav',drop:'drop.wav',match:'match.wav',finish:'finish.wav',ambient:'ambient.mp3'};
+const TAP_RATES=[1,1.04,1.08,1.13,1.18,1.24],WIN_RATES=[1,1.06,1.122,1.189,1.26];
 const clamp=n=>Number.isFinite(Number(n))?Math.max(0,Math.min(100,Math.round(Number(n)))):0;
 export function sanitizeAudioSettings(raw={}){
  if(!raw||typeof raw!=='object')raw={};
@@ -69,15 +69,12 @@ export class GameAudio {
   const voice={source,gain};this.active.push(voice);source.onended=()=>{this.active=this.active.filter(v=>v!==voice);source.disconnect();gain.disconnect()};
   source.start(c.currentTime+delay);
  }
- // Each block in a row is one note higher; taking one back is a low, quiet note.
+ // Hand claps: each block in a row is a little higher, and taking one back is low and quiet.
  tap(step=0,off=false){
   const now=performance.now();if(now-this.lastTap<24)return;this.lastTap=now;
-  this.play('tap',{rate:off?.8:NOTES[Math.min(step,NOTES.length-1)],volume:off?.45:.85});
+  this.play('tap',{rate:(off?.75:TAP_RATES[Math.min(step,TAP_RATES.length-1)])*(.97+Math.random()*.06),volume:off?.5:1});
  }
- correct(combo){
-  this.play('match',{rate:1+Math.min(combo-1,5)*.028,volume:.83,delay:.035});
-  if(combo>1)this.play('combo',{rate:1+Math.min(combo-2,5)*.06,volume:.64,delay:.11});
-  this.play('drop',{rate:.94+Math.random()*.12,volume:.66,delay:.235});
- }
+ // The clap phrase already holds the whole celebration; longer combos raise its key.
+ correct(combo){this.play('match',{rate:WIN_RATES[Math.min(Math.max(combo,1),WIN_RATES.length)-1],volume:1,delay:.09})}
  finish(){this.play('finish',{volume:.86})}
 }
