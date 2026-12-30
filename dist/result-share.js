@@ -47,18 +47,6 @@ export function canShareImage(file,nav=globalThis.navigator){try{return Boolean(
 export function readLastResult(storage){try{return normalizeResult(JSON.parse((storage??globalThis.localStorage).getItem(LAST_RESULT_KEY)))}catch{return null}}
 export function writeLastResult(result,storage){try{(storage??globalThis.localStorage).setItem(LAST_RESULT_KEY,JSON.stringify(normalizeResult(result)))}catch{}}
 
-// The highest score is a browser-local convenience, not a verified player record.
-// Preserve the original key and distinguish no saved attempt from a zero-score attempt.
-export function readBrowserBest(key,storage){
- try{const raw=(storage??globalThis.localStorage).getItem(key);if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;const n=Number(raw);return Number.isSafeInteger(n)?n:null}catch{return null}
-}
-export function updateBrowserBest(key,score,previous=null,storage){
- const saved=readBrowserBest(key,storage);
- const best=Math.max(score,saved??0,previous??0);
- try{(storage??globalThis.localStorage).setItem(key,String(best))}catch{}
- return best;
-}
-
 export function retireResultFile(media,schedule=globalThis.setTimeout,revoke=url=>URL.revokeObjectURL(url)){
  const url=media?.downloadURL;
  if(typeof url==='string'&&url.startsWith('blob:'))schedule(()=>{try{revoke(url)}catch{}},60000);

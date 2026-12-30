@@ -32,7 +32,7 @@ export function createResultImage(result) {
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
- const badgeText=result.completed?'全曲コンプリート':'90秒チャレンジ完了';
+ const badgeText=result.completed?'全曲コンプリート':'90秒チャレンジ';
  const badgeColor=result.completed?palette.gold:palette.cyan;
  round(93,261,425,56,28,badgeColor);
  star(124,289,12,palette.ink);
@@ -47,7 +47,7 @@ export function createResultImage(result) {
  if(meter>0)round(96,566,Math.max(7,888*Math.min(1,meter)),12,6,edge);
  // Side-by-side data blocks; no extra decorative badges.
  const statY=610,statH=171;
- for(const [x,label,val,suffix,color] of [[96,'最大コンボ',combo,'連',palette.pink],[552,'発見曲数',found,'曲',palette.cyan]]){
+ for(const [x,label,val,suffix,color] of [[96,'最大コンボ',combo,'連',palette.pink],[552,'見つけた曲',found,'曲',palette.cyan]]){
   round(x,statY,432,statH,25,'#f4f4ff0a','#b2b5e552');
   round(x+17,statY+21,6,31,3,color);
   txt(label,x+36,statY+38,28,palette.dim,800);
@@ -55,7 +55,7 @@ export function createResultImage(result) {
  }
  // Personalized mini setlist: the first three found, plus actual remaining count.
  const top=820;
- txt('今回見つけた曲',96,top,32,palette.paper,850);
+ txt('曲名リスト',96,top,32,palette.paper,850);
  if(found>tracks.length)txt('ほか '+(found-tracks.length)+'曲',984,top,26,palette.cyan,800,'right',310);
  if(!tracks.length){round(96,864,888,116,18,'#f4f4ff08','#aeb4ff36');txt('次の90秒で、まずは1曲。',128,922,30,palette.dim,700,'left',815)}
  else tracks.forEach((name,i)=>{
