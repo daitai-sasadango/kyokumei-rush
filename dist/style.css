@@ -386,3 +386,13 @@ body.song-mode{background:radial-gradient(ellipse at 18% 0,#253d66 0,transparent
 .vibration-row{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}.vibration-row span{display:grid;gap:4px}.vibration-row strong{font-size:.96rem;font-weight:750}
 .vibration-switch{appearance:none;-webkit-appearance:none;flex-shrink:0;width:54px;height:32px;margin:0;border-radius:99px;background:#33415f;border:1px solid #94c9ef55;position:relative;cursor:pointer;transition:background .15s}
 .vibration-switch:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .15s}.vibration-switch:checked{background:#45cfc2}.vibration-switch:checked:before{transform:translateX(22px)}.vibration-switch:focus-visible{outline:3px solid #ffe6a5;outline-offset:2px}
+.rival{display:grid;justify-items:center;gap:6px;width:100%;padding:12px 12px 10px;border:1px solid #85f5e85c;border-radius:16px;background:#0b1030b8}
+.start-card .rival p,.start-card .rival-bad{margin:0;line-height:1.5}
+.start-card .rival-badge{font-size:.8rem;font-weight:800;color:#0c2038;background:#85f5e8;border-radius:99px;padding:3px 12px}
+.start-card .rival-score{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 12px;font-size:1.1rem;font-weight:900;color:#fff;line-height:1.25!important}.rival-score strong{font-size:1.9rem;color:var(--gold)}
+.start-card .rival-stats{font-size:.84rem;color:#dfe3ff}.start-card .rival-note{font-size:.72rem;color:#c3c8ec}
+.start-card .rival-bad{font-size:.8rem;color:#ffd6e6;border:1px solid #ff9fc566;border-radius:12px;padding:8px 12px;background:#3a1530a8}
+.has-rival .start-emblem,.has-rival .start-description{display:none}.song-mode .has-rival .game-wordmark{flex-direction:row;gap:.12em;font-size:1.5rem;align-items:baseline}.song-mode .has-rival .game-wordmark em{font-size:1em}
+.versus{margin:0;padding:10px 12px;border-radius:14px;text-align:center;font-size:.86rem;line-height:1.5;background:#0b1030b8;border:1px solid #aeb4ff66}.versus strong{display:block;font-size:1.3rem;font-weight:900}.versus.win{border-color:var(--gold)}.versus.win strong{color:var(--gold)}
+@media(max-width:820px) and (max-height:750px){.has-rival .game-wordmark{display:none!important}.has-rival .rival{gap:4px;padding:8px 10px}.start-card .rival-score strong{font-size:1.6rem}.has-rival .start-btn{min-height:40px;padding-block:6px}}
+@media(max-width:820px) and (max-height:600px){.start-card.has-rival{padding:4px;gap:5px}.has-rival .rival-stats,.has-rival .start-links{display:none}.start-card .rival-note{font-size:.68rem}.has-rival .start-btn{min-height:36px}}
