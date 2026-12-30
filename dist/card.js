@@ -1,10 +1,10 @@
 import {createResultImage} from './result.js';
-import {decodeResultHash,getResultFile,RESULT_FILENAME,canShareImage} from './result-share.js';
+import {decodeResultHash,getResultFile,RESULT_FILENAME,canShareImage,siteLabel} from './result-share.js';
 const $=id=>document.getElementById(id);
 try{
  const result=decodeResultHash(location.hash);
  if(!result)throw Error('Invalid result');
- const media=getResultFile(createResultImage(result));
+ const media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));
  const img=$('pagePoster');img.src=media.dataURL;
  img.alt='スコア '+result.score.toLocaleString('ja-JP')+'点、最大コンボ '+result.maxCombo+'連、見つけた曲 '+result.found+'曲 '+result.songs.join('、');
  const download=document.createElement('a');download.className='primary action-link';download.href=media.downloadURL;download.download=RESULT_FILENAME;download.id='downloadCard';download.textContent='画像を保存';

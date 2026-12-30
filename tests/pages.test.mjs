@@ -13,12 +13,13 @@ try {
   assert.equal(pagesBase('https://example.test').href,'https://example.test/');
   for (const invalid of ['http://example.test','javascript:alert(1)','https://a:b@example.test','https://example.test/?x=1','https://example.test/#x']) assert.throws(()=>pagesBase(invalid));
   assert.equal(await preparePages({baseUrl:base,source,output}),base+'/');
-  const index=await readFile(join(output,'index.html'),'utf8'), card=await readFile(join(output,'card.html'),'utf8');
+  const index=await readFile(join(output,'index.html'),'utf8'), card=await readFile(join(output,'card.html'),'utf8'), play=await readFile(join(output,'play.html'),'utf8');
+  assert.ok(!/og:|twitter:|canonical/.test(play));assert.ok(play.includes('noindex'));assert.ok(play.includes('src="./app.js"'));
   assert.ok(index.includes('property="og:url" content="'+base+'/"'));
   assert.ok(index.includes('property="og:image" content="'+base+'/ogp.png"'));
   assert.ok(index.includes('name="twitter:image" content="'+base+'/ogp.png"'));
   assert.ok(index.includes('href="'+base+'/"'));
-  for (const html of [index,card]) {
+  for (const html of [index,card,play]) {
     for (const [,reference] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       if (/^https:\/\//.test(reference)) continue;
       assert.ok(reference.startsWith('./'),'not a relative path: '+reference);

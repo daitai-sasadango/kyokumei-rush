@@ -1,9 +1,10 @@
 // Original artwork, drawn locally. 4:5 for social feeds, no external images/fonts.
 import {SONG_TITLES} from './songs.js';
+import {titleFor} from './titles.js';
 const font='"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
 const numfont='Arial,Helvetica,system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
-export function createResultImage(result) {
+export function createResultImage(result,{site=''}={}) {
  const c=document.createElement('canvas');c.width=1080;c.height=1350;
  const ctx=c.getContext('2d'),W=c.width,H=c.height;
  const palette={ink:'#10142e',paper:'#f9f7ff',cyan:'#85f5e8',violet:'#aeb4ff',pink:'#ffb9dc',dim:'#b4b9df',gold:'#ffe6a5'};
@@ -32,15 +33,15 @@ export function createResultImage(result) {
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
- const badgeText=result.completed?'全曲コンプリート':'90秒チャレンジ';
- const badgeColor=result.completed?palette.gold:palette.cyan;
- round(93,261,425,56,28,badgeColor);
- star(124,289,12,palette.ink);
- txt(badgeText,153,289,31,palette.ink,900,'left',346);
- txt('TOTAL SCORE',96,367,31,palette.dim,800,'left',400,numfont);
+ const title=titleFor(result).name,badgeColor=result.completed?palette.gold:palette.cyan;
+ ctx.font='950 46px '+font;
+ round(93,246,Math.min(890,ctx.measureText(title).width+104),74,37,badgeColor);
+ star(133,283,16,palette.ink);
+ txt(title,163,285,46,palette.ink,950,'left',785);
+ txt('90秒チャレンジのスコア',96,355,29,palette.dim,800,'left',400);
  const scoreText=format(score);
  const sg=ctx.createLinearGradient(100,386,970,547);sg.addColorStop(0,'#fff');sg.addColorStop(.45,'#fff0b8');sg.addColorStop(1,'#77f4e7');
- ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,468,scoreText.length>7?141:189,sg,950,'left',895,numfont);ctx.shadowBlur=0;
+ ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,477,scoreText.length>7?141:189,sg,950,'left',895,numfont);ctx.shadowBlur=0;
  // Meter shows the factual count, not a fabricated rank.
  const meter=found/SONG_TITLES.length;
  round(96,566,888,12,6,'#5f638953');
@@ -71,6 +72,7 @@ export function createResultImage(result) {
  for(const x of [65,1015]){ctx.beginPath();ctx.arc(x,1101,14,0,Math.PI*2);ctx.fillStyle='#1d2440';ctx.fill();ctx.strokeStyle='#9badce4a';ctx.stroke()}
  txt('90秒で、何曲わかる？',96,1152,43,palette.paper,950,'left',880);
  txt('#曲名ラッシュ',96,1213,35,palette.cyan,850,'left',880);
+ if(site)txt(site,96,1261,27,palette.paper,700,'left',620,numfont);
  txt('非公式ファンゲーム',984,1261,23,palette.dim,650,'right',430);
  star(965,1155,18,palette.gold);star(932,1184,9,palette.pink);
  return c;

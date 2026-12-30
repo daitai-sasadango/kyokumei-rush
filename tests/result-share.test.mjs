@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {normalizeResult,resultPageURL,decodeResultHash,readLastResult,writeLastResult,getResultFile,canShareImage,RESULT_FILENAME,plausibleSharedResult,retireResultFile} from '../dist/result-share.js';
+import {normalizeResult,resultPageURL,decodeResultHash,readLastResult,writeLastResult,getResultFile,canShareImage,RESULT_FILENAME,plausibleSharedResult,retireResultFile,shareText,xPostURL,siteLabel} from '../dist/result-share.js';
 import {SONG_TITLES} from '../dist/songs.js';
 import {createResultImage} from '../dist/result.js';
+import {titleFor,TITLES,COMPLETE_TITLE} from '../dist/titles.js';
 const tracks=SONG_TITLES.slice(0,4);
 const result={score:1430,maxCombo:4,found:4,record:true,songs:tracks.slice(0,3),entries:tracks.map((name,i)=>({name,combo:i+1,earned:200+i*10}))};
 const normalized=normalizeResult(result);
@@ -31,10 +32,23 @@ assert.equal(readLastResult(broken),null);assert.doesNotThrow(()=>writeLastResul
 const rendered=[];
 const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.push(text):key==='measureText'?(text)=>({width:text.length*20}):key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>drawing})};
-createResultImage(result);
+createResultImage(result,{site:'example.github.io/kyokumei-rush'});
 assert.ok(rendered.includes('曲名ラッシュ'));
-assert.ok(rendered.includes('90秒チャレンジ'));
+assert.ok(rendered.includes('90秒チャレンジのスコア'));
 assert.ok(rendered.includes('#曲名ラッシュ'));
+assert.ok(rendered.includes('example.github.io/kyokumei-rush'));
+assert.ok(rendered.includes(titleFor(result).name));
+assert.equal(titleFor({score:0}).name,'まずは1曲から');assert.equal(titleFor({score:0}).next,null);
+assert.equal(titleFor({score:799}).name,'シングル好き');assert.deepEqual(titleFor({score:799}).next,{name:'シングル通',points:1});
+assert.equal(titleFor({score:800}).name,'シングル通');assert.equal(titleFor({score:999999}).next,null);
+assert.equal(titleFor({score:10,completed:true}).name,COMPLETE_TITLE);
+assert.equal(siteLabel('https://example.github.io/kyokumei-rush/play.html?a=1#b'),'example.github.io/kyokumei-rush');
+assert.ok(shareText({score:0,found:0,maxCombo:0}).startsWith('1曲も見つけられなかった'));assert.ok(shareText(result).startsWith('「'+titleFor(result).name+'」になりました'));
+const post=new URL(xPostURL(result,'https://example.github.io/kyokumei-rush/?a=1#b'));
+assert.equal(post.origin+post.pathname,'https://x.com/intent/post');
+assert.equal(post.searchParams.get('text'),shareText(result)+'\nhttps://example.github.io/kyokumei-rush/play.html');
+// Worst case stays inside X's 280 limit (Japanese counts 2, any URL counts 23).
+for(const {min} of TITLES)assert.ok([...shareText({score:min||0,found:min?68:0,maxCombo:min?68:0})].length*2+24<=280);
 assert.ok(!rendered.some(text=>text.includes('自己ベスト')));
 delete globalThis.document;
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB9sAAAAASUVORK5CYII=';

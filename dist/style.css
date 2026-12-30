@@ -389,3 +389,6 @@ body.song-mode{background:radial-gradient(ellipse at 18% 0,#253d66 0,transparent
 
 /* Do not accept clicks on moving blocks while they are visually settling. */
 .board.settling .tiles{pointer-events:none}.board.settling .tile{pointer-events:none}
+
+.result-actions .next-title{margin:0;text-align:center;font-weight:750;font-size:.95rem;color:var(--gold)}
+@media(max-width:820px){.poster-buttons .x-post:nth-child(3){grid-column:1/-1}}
