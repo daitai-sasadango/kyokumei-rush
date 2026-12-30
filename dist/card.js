@@ -6,7 +6,7 @@ try{
  await fontsReady;
  const result=decodeResultHash(location.hash);
  if(!result)throw Error('Invalid result');
- const media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));
+ const media=getResultFile(createResultImage(result.replay,{site:siteLabel(location.href)}));
  const img=$('pagePoster');img.src=media.dataURL;
  img.alt='スコア '+result.score.toLocaleString('ja-JP')+'点、最大コンボ '+result.maxCombo+'連、見つけた曲 '+result.found+'曲。クイズ「並べかえると、何の曲？」'+quizBlocks(result.quiz).join('、');
  const download=document.createElement('a');download.className='primary action-link';download.href=media.downloadURL;download.download=RESULT_FILENAME;download.id='downloadCard';download.textContent='画像を保存';

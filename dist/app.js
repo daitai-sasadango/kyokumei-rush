@@ -1,10 +1,11 @@
-import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multiplier} from './engine.js';
-import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
+import {SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,multiplier} from './engine.js';
+import {SONG_TITLES,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
 import {createResultImage,fontsReady} from './result.js';
 import {titleFor,promotion} from './titles.js';
 import {quizBlocks} from './quiz.js';
+import {newRound,replayCode,verifyReplay} from './replay.js';
 import {GameAudio,canVibrate} from './audio.js';
-import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
+import {getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const btn=(cls,label,action)=>{const e=el('button',cls,label);e.type='button';e.addEventListener('click',action);return e};
@@ -15,8 +16,8 @@ const track=document.querySelector('.timer-track'),comboTrack=document.querySele
 const slots=document.querySelector('.slots');
 for(let i=0;i<SIZE*SIZE;i++)slots.append(el('div','slot'));
 // First release is song-only. The reusable engine remains independent of its dataset.
-const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
-const newGame=()=>new GameEngine(config.entries,seededRandom(crypto.getRandomValues(new Uint32Array(1))[0]),config.options);
+const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png'},sound=new GameAudio();
+const newGame=()=>newRound(crypto.getRandomValues(new Uint32Array(1))[0]);
 let game=newGame(),state='idle',selected=[],deadline=0,lockedUntil=0,clock=0,roundToken=0,lastSecond=-1,callTimeout=0,toastTimeout=0,dialogKind='',lastResult=readLastResult();
 const tileNodes=new Map();
 const DROP_SETTLE_MS=300;
@@ -155,7 +156,7 @@ function choose(id){
 function clearSelection(){if(!stillPlaying())return;sound.tap(0,true);selected=[];drawSelection();feedback('')}
 function undo(){if(!stillPlaying()||!selected.length)return;sound.tap(0,true);selected.pop();drawSelection();feedback('')}
 function shuffle(){
- if(!stillPlaying()||!game.shuffle())return;
+ if(!stillPlaying()||!game.shuffle(performance.now()))return;
  sound.play('drop',{volume:.8});selected=[];settleBoard();drawBoard({animate:true});drawSelection();drawHUD();feedback('ブロックをシャッフルしました。');
 }
 function animateClass(node,cls){node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
@@ -193,14 +194,13 @@ function start(){
  closeDialog();clearInterval(clock);const token=++roundToken;state='countdown';selected=[];game=newGame();for(const node of tileNodes.values())node.remove();tileNodes.clear();releaseBoard();
  $('startOverlay').hidden=false;$('startCard').hidden=true;$('countdown').hidden=false;drawTime(ROUND_SECONDS);refresh();feedback(config.ready);
  let n=3;function step(){if(token!==roundToken)return;if(n>0){$('countdown').textContent=n--;animateClass($('countdown'),'pop');setTimeout(step,700);return}
-  state='playing';sound.setPlaying(true);$('startOverlay').hidden=true;$('countdown').hidden=true;deadline=performance.now()+ROUND_SECONDS*1000;lastSecond=-1;refresh();tick();clock=setInterval(tick,80);
+  state='playing';sound.setPlaying(true);$('startOverlay').hidden=true;$('countdown').hidden=true;game.origin=performance.now();deadline=game.origin+ROUND_SECONDS*1000;lastSecond=-1;refresh();tick();clock=setInterval(tick,80);
  }step();
 }
 function tick(){if(state!=='playing')return;const now=performance.now(),remain=(deadline-now)/1000;if(remain<=0){endGame();return}drawTime(remain);if(game.expireCombo(now)){drawHUD();feedback('コンボが途切れました。次の正解から再スタート！','bad')}drawCombo(now)}
 function endGame(completed=false){
  if(state!=='playing')return;state='ended';sound.setPlaying(false);sound.finish();clearInterval(clock);selected=[];releaseBoard();drawTime(completed?Math.max(0,(deadline-performance.now())/1000):0);
- lastResult={score:game.score,maxCombo:game.maxCombo,found:game.found.length,completed,title:config.title,unit:config.unit,songs:game.found.slice(0,3).map(item=>item.name),entries:game.found.map(({name,combo,earned})=>({name,combo,earned}))};
- lastResult=normalizeResult(lastResult);writeLastResult(lastResult);$('lastResultBtn').hidden=false;
+ lastResult=verifyReplay(replayCode(game));writeLastResult(lastResult);$('lastResultBtn').hidden=false;
  refresh();feedback(completed?config.done:'タイムアップ！','good');showResult(lastResult,true);
 }
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),2200)}
@@ -208,7 +208,7 @@ async function copyResult(text,label='結果をコピーしました。'){
  const announce=msg=>{const status=$('resultSaveStatus');if(status)status.textContent=msg;else toast(msg)};try{await navigator.clipboard.writeText(text);announce(label)}catch{if(dialogKind!=='result'||!$('dialog').open)return;const old=$('dialogBody').querySelector('.share-copy');old?.remove();const area=el('textarea','share-copy');area.setAttribute('aria-label','コピーする文章・URL');area.value=text;area.readOnly=true;$('dialogBody').append(area);area.focus();area.select();announce('文章を選択しました。コピーしてください。')}
 }
 function showResult(raw,live=false){
- const result=normalizeResult(raw);if(!result)return;
+ const result=verifyReplay(raw?.replay);if(!result)return;
  if(previousMedia){retireResultFile(previousMedia);previousMedia=null}
  const body=openDialog('今回の結果','result');
  const text=shareText(result)+'\n'+playURL(location.href),title=titleFor(result);
@@ -217,7 +217,7 @@ function showResult(raw,live=false){
  body.append(sr);layout.append(visual,actions);body.append(layout);
  let media;
  try{
-  media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));previousMedia=media;
+  media=getResultFile(createResultImage(result.replay,{site:siteLabel(location.href)}));previousMedia=media;
   const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。クイズ「並べかえると、何の曲？」'+quizBlocks(result.quiz).join('、');img.src=media.dataURL;img.draggable=false;
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}

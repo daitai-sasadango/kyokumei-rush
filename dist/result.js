@@ -2,7 +2,8 @@
 // The position is the hero, the hall fills up as it rises, and one small quiz invites replies.
 // Avoid ctx.filter (missing in older Safari) and per-light shadows (slow on phones).
 import {titleFor} from './titles.js';
-import {quizFor,quizBlocks,random,isQuiz} from './quiz.js';
+import {quizBlocks,random} from './quiz.js';
+import {verifyReplay} from './replay.js';
 const font='"KR Rounded","Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
 const W=1080,H=1350,FLOOR=930,HUES=['#6ff2e4','#aeb0ff','#ffa6d3'],GOLD='#ffd76a',PAPER='#ffffff',DIM='#dfe3ff';
@@ -26,10 +27,12 @@ const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const byte=n=>Math.round(n).toString(16).padStart(2,'0');
 const mix=(a,b,t)=>{const y=rgb(b);return '#'+rgb(a).map((x,i)=>byte(x*t+y[i]*(1-t))).join('')};
 const alpha=(c,a)=>c+byte(a*255);
-export function createResultImage(result,{site=''}={}) {
+// Takes the record of a round, not numbers, so a picture can only be made for a round that adds up.
+export function createResultImage(replay,{site=''}={}) {
+ const result=verifyReplay(replay);if(!result)throw Error('Invalid result');
  const c=document.createElement('canvas');c.width=W;c.height=H;
- const ctx=c.getContext('2d'),whole=n=>Math.max(0,Math.floor(Number(n)||0));
- const score=whole(result.score),found=whole(result.found),combo=whole(result.maxCombo);
+ const ctx=c.getContext('2d');
+ const {score,found,maxCombo:combo}=result;
  const {name,comment,level}=titleFor(result),[rows,light,hall,lights]=SCENES[level]??SCENES[0];
  const next=random([score,found,combo,name].join('|'));
  const fade=(gradient,...stops)=>{for(const [at,color] of stops)gradient.addColorStop(at,color);return gradient};
@@ -102,7 +105,7 @@ export function createResultImage(result,{site=''}={}) {
  ctx.restore();
 
  // Quiz for the people who see the post
- const blocks=quizBlocks(isQuiz(result.quiz)?result.quiz:quizFor(result)),q=Math.min(136,(900-(blocks.length-1)*20)/blocks.length);
+ const blocks=quizBlocks(result.quiz),q=Math.min(136,(900-(blocks.length-1)*20)/blocks.length);
  path(60,962,960,268,40);ctx.fillStyle='#0a1030e0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffffff45';ctx.stroke();
  text('並べかえると、何の曲？',W/2,1027,46,PAPER);blockRow(blocks,1058,q,20,i=>HUES[i%3],false);
 

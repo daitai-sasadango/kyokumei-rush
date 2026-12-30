@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {GameEngine,seededRandom,canBuild,points,CAPACITY} from '../dist/engine.js';
 import {SONGS,SONG_TITLES,songKey,songTokens} from '../dist/songs.js';
-import {plausibleSharedResult} from '../dist/result-share.js';
 assert.equal(SONGS.length,68);assert.equal(new Set(SONG_TITLES).size,68);
 assert.equal(new Set(SONGS.map(s=>s.number)).size,67);
 assert.ok(!SONGS.some(s=>s.number===34));
@@ -24,7 +23,7 @@ for(let seed=1;seed<=80;seed++){
   if(i===4||i===12)assert.equal(g.shuffle(),true);
   const options=g.possible();assert.ok(options.length>0);minOptions=Math.min(minOptions,options.length);
   const name=options[Math.floor(r()*options.length)].name,ids=move(g,name),old=g.board.slice(),oldIds=new Set(old.map(t=>t.id)),score=g.score;
-  const result=g.submit(ids,i*8000);assert.equal(result.type,'correct');assert.equal(result.item.name,name);assert.equal(result.item.combo,i+1);assert.equal(g.score,score+points(name,i+1,ids.length));assert.ok(plausibleSharedResult({score:g.score,found:g.found.length,maxCombo:g.maxCombo}));all.add(name);
+  const result=g.submit(ids,i*8000);assert.equal(result.type,'correct');assert.equal(result.item.name,name);assert.equal(result.item.combo,i+1);assert.equal(g.score,score+points(name,i+1,ids.length));all.add(name);
   if(!result.done){
    const newer=g.board.filter(t=>!oldIds.has(t.id));
    if(result.refreshed){forced++;if(i<14)earlyForced++}
