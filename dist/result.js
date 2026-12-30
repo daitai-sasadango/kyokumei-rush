@@ -29,10 +29,12 @@ export function createResultImage(result,{site=''}={}) {
  const edge=ctx.createLinearGradient(68,0,1012,0);edge.addColorStop(0,palette.cyan);edge.addColorStop(.47,palette.violet);edge.addColorStop(1,palette.pink);
  round(70,75,940,7,3,edge);
  // Branding: concert-lit letter cube, with a crisp editorial wordmark.
- round(92,117,88,95,23,'#263259','#83e6dd77');
- round(92,109,88,84,23,'#8af0e3');
- txt('曲',136,151,51,palette.ink,950,'center');
- star(175,111,15,palette.gold);
+ // Same shape as logo.svg, drawn directly so the image never waits for a file.
+ ctx.save();ctx.translate(86,101);ctx.scale(1.66,1.66);
+ const logoBeam=ctx.createLinearGradient(22,30,56,22);logoBeam.addColorStop(0,palette.cyan);logoBeam.addColorStop(.5,palette.violet);logoBeam.addColorStop(1,palette.pink);
+ ctx.fillStyle=logoBeam;ctx.fill(new Path2D('M22 15.6a3 3 0 0 1 2.4-2.9l28-5.6A3 3 0 0 1 56 10v31h-7V18.2L29 22.2V47h-7z'));
+ round(7,37,22,20,6.5,palette.cyan);round(34,30,22,20,6.5,palette.pink);
+ ctx.restore();
  txt('曲名ラッシュ',208,137,53,palette.paper,950,'left',760);
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);

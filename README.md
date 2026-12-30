@@ -85,6 +85,7 @@ Claudeに連携済みのGitHubアカウントで、新規リポジトリのア�
 | dist/titles.js | スコアに応じた称号 |
 | dist/result.js / result-share.js | 結果画像生成・共有・ローカル保存 |
 | dist/card.html / card.js | 結果画像の保存用ページ |
+| dist/logo.svg | ロゴ（結果画像の中は result.js が同じ形を描く） |
 | dist/ogp.png / favicon.png | 共有用画像・アイコン |
 | tests/ | 盤面、音声、結果、Pagesパスの自動テスト |
 | scripts/prepare-pages.mjs | 公開URLに合わせてOGP・canonicalを設定 |

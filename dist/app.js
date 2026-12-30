@@ -248,7 +248,7 @@ function terms(){
 }
 function applyMode(){
  document.title=config.title+' | 90秒の曲名パズル';
- $('brandTitle').textContent=config.title;$('brandGlyph').textContent=config.glyph;
+ $('brandTitle').textContent=config.title;
  $('brandTagline').textContent='AKB48の曲で遊ぶ非公式パズル';$('brandLink').setAttribute('aria-label',config.title+' ホーム');
  $('startDescription').textContent='AKB48のシングル曲で遊ぶ非公式パズル（全'+config.entries.length+'曲）';
  $('selectionLabel').textContent='選んだブロック';
