@@ -229,7 +229,7 @@ function showResult(raw,live=false){
 function help(){
  const body=openDialog('遊び方','help');
  const first=['曲','90秒で曲名を作る','1〜3文字のブロックを曲名の順にタップ。メジャー1st〜68thの表題曲（両A面を含む・34thを除く）を収録。空白や記号は省略します。'];
- for(const [symbol,title,detail] of [first,['⚡','10秒以内に次の'+config.noun+'を完成','正解から10秒以内に次の'+config.noun+'を作るとコンボが続きます。正解するたびに残り時間は10秒に戻ります。間に合わないとコンボは0になりますが、得点は減りません。'],['×3','コンボでハイスコアを狙う','2連で1.5倍、3連で2倍、4連で2.5倍、5連以上で3倍。使用ブロックが多い曲の得点は高くなります。'],['⤨','行き詰まったらシャッフル','各ゲーム2回まで。一度見つけた曲は、同じゲームではもう得点になりません。']]){
+ for(const [symbol,title,detail] of [first,['⚡','10秒以内に次の'+config.noun+'を完成','正解から10秒以内に次の'+config.noun+'を作るとコンボが続きます。正解するたびに残り時間は10秒に戻ります。間に合わないとコンボは0になりますが、得点は減りません。'],['×3','コンボでハイスコアを狙う','2連で1.5倍、3連で2倍、4連で2.5倍、5連以上で3倍。使用ブロックが多い曲の得点は高くなります。'],['⤨','行き詰まったらシャッフル','各ゲーム2回まで。']]){
   const row=el('div','rule-row'),desc=el('div');desc.append(el('strong','',title),el('small','',detail));row.append(el('span','rule-glyph',symbol),desc);body.append(row);
  }
  if(state==='playing')body.append(el('p','dialog-note','遊び方を表示中も時間は進みます。別のアプリ・タブに切り替えてもタイマーは止まりません。'));
