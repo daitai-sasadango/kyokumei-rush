@@ -14,7 +14,7 @@ const track=document.querySelector('.timer-track'),comboTrack=document.querySele
 const slots=document.querySelector('.slots');
 for(let i=0;i<SIZE*SIZE;i++)slots.append(el('div','slot'));
 // First release is song-only. The reusable engine remains independent of its dataset.
-const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
+const config={title:'推し曲パズル',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
 const newGame=()=>new GameEngine(config.entries,seededRandom(crypto.getRandomValues(new Uint32Array(1))[0]),config.options);
 let game=newGame(),state='idle',selected=[],deadline=0,lockedUntil=0,clock=0,roundToken=0,lastSecond=-1,callTimeout=0,toastTimeout=0,dialogKind='',lastResult=readLastResult();
 const tileNodes=new Map();
@@ -203,7 +203,7 @@ function showResult(raw,live=false){
  let media;
  try{
   media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));previousMedia=media;
-  const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。'+result.songs.join('、');img.src=media.dataURL;img.draggable=false;
+  const img=el('img','result-poster');img.alt='推し曲パズル：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。'+result.songs.join('、');img.src=media.dataURL;img.draggable=false;
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
  const summary=el('div','result-brief');summary.append(el('span','result-eyebrow',title.name),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);

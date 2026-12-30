@@ -18,7 +18,7 @@ for(const invalid of [{...result,score:9999999},{...result,found:69},{...result,
 assert.equal(decodeResultHash(hashOf({score:0,found:0,maxCombo:0})).score,0);
 assert.equal(decodeResultHash(hashOf({...result,entries:[{name:'<script>'}]})).entries.length,0);
 assert.equal(normalizeResult({...result,entries:[result.entries[0],result.entries[0]]}).entries.length,1);
-assert.equal(normalized.title,'曲名ラッシュ');assert.equal(SONG_TITLES.includes('桜の栞'),true);
+assert.equal(normalized.title,'推し曲パズル');assert.equal(SONG_TITLES.includes('桜の栞'),true);
 assert.deepEqual(decoded.songs,normalized.songs);assert.equal(decoded.score,1430);assert.equal(decoded.entries.length,0);
 assert.equal(decodeResultHash('#broken'),null);assert.equal(decodeResultHash('#'+ 'a'.repeat(5000)),null);assert.equal(normalizeResult(null),null);assert.equal(normalizeResult({score:null,found:0,maxCombo:0}),null);
 assert.deepEqual(normalizeResult({...result,songs:['<script>',tracks[0],tracks[0],tracks[1]]}).songs,tracks.slice(0,2));
@@ -34,9 +34,9 @@ const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.pu
 globalThis.document={createElement:()=>({getContext:()=>drawing})};
 globalThis.Path2D=class{};
 createResultImage(result,{site:'example.github.io/kyokumei-rush'});
-assert.ok(rendered.includes('曲名ラッシュ'));
+assert.ok(rendered.includes('推し曲パズル'));
 assert.ok(rendered.includes('今回のポジション'));
-assert.ok(rendered.includes('#曲名ラッシュ'));
+assert.ok(rendered.includes('#推し曲パズル'));
 assert.ok(rendered.includes('example.github.io/kyokumei-rush'));
 assert.ok(rendered.includes(titleFor(result).name));
 assert.equal(titleFor({score:0}).goal,'あと1曲で研究生に合格！');
@@ -45,7 +45,7 @@ assert.equal(titleFor({score:700}).name,'選抜メンバー');assert.equal(title
 assert.equal(titleFor({score:2499}).top,false);assert.equal(titleFor({score:2500}).top,true);assert.equal(titleFor({score:2500}).goal,'');
 assert.equal(promotion(0,100),'研究生に合格！');assert.equal(promotion(610,690),'');assert.equal(promotion(690,1010),'神7入り！');
 assert.equal(siteLabel('https://example.github.io/kyokumei-rush/play.html?a=1#b'),'example.github.io/kyokumei-rush');
-assert.ok(shareText(result).startsWith('曲名ラッシュ、今回のポジションは「'+titleFor(result).name+'」！'));
+assert.ok(shareText(result).startsWith('推し曲パズル、今回のポジションは「'+titleFor(result).name+'」！'));
 const post=new URL(xPostURL(result,'https://example.github.io/kyokumei-rush/?a=1#b'));
 assert.equal(post.origin+post.pathname,'https://x.com/intent/post');
 assert.equal(post.searchParams.get('text'),shareText(result)+'\nhttps://example.github.io/kyokumei-rush/play.html');

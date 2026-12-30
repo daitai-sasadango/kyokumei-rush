@@ -35,7 +35,7 @@ export function createResultImage(result,{site=''}={}) {
  ctx.fillStyle=logoBeam;ctx.fill(new Path2D('M22 15.6a3 3 0 0 1 2.4-2.9l28-5.6A3 3 0 0 1 56 10v31h-7V18.2L29 22.2V47h-7z'));
  round(7,37,22,20,6.5,palette.cyan);round(34,30,22,20,6.5,palette.pink);
  ctx.restore();
- txt('曲名ラッシュ',208,137,53,palette.paper,950,'left',760);
+ txt('推し曲パズル',208,137,53,palette.paper,950,'left',760);
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
@@ -79,7 +79,7 @@ export function createResultImage(result,{site=''}={}) {
  ctx.setLineDash([10,11]);line(68,1101,1012,1101,'#aeb4ff60',2);ctx.setLineDash([]);
  for(const x of [65,1015]){ctx.beginPath();ctx.arc(x,1101,14,0,Math.PI*2);ctx.fillStyle='#1d2440';ctx.fill();ctx.strokeStyle='#9badce4a';ctx.stroke()}
  txt('90秒で、何曲わかる？',96,1152,43,palette.paper,950,'left',880);
- txt('#曲名ラッシュ',96,1213,35,palette.cyan,850,'left',880);
+ txt('#推し曲パズル',96,1213,35,palette.cyan,850,'left',880);
  if(site)txt(site,96,1261,27,palette.paper,700,'left',620,numfont);
  txt('非公式ファンゲーム',984,1261,23,palette.dim,650,'right',430);
  star(965,1155,18,palette.gold);star(932,1184,9,palette.pink);

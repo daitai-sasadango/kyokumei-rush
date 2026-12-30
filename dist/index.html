@@ -7,21 +7,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10152d">
 <meta name="description" content="90秒でAKB48のシングル表題曲を見つける、非公式のスピードパズル。">
-<title>曲名ラッシュ | 90秒の曲名パズル</title>
+<title>推し曲パズル | AKB48のシングル曲で遊ぶ90秒パズル（非公式）</title>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:site_name" content="曲名ラッシュ">
-<meta property="og:title" content="曲名ラッシュ｜90秒で、何曲わかる？">
+<meta property="og:site_name" content="推し曲パズル">
+<meta property="og:title" content="推し曲パズル｜90秒で、何曲わかる？">
 <meta property="og:description" content="AKB48のシングル曲名をつなげてハイスコアを狙う、非公式ファン制作の90秒パズル。">
 <meta property="og:image" content="./ogp.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="曲名ラッシュ。90秒で、何曲わかる？">
+<meta property="og:image:alt" content="推し曲パズル。90秒で、何曲わかる？">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="曲名ラッシュ｜90秒で、何曲わかる？">
+<meta name="twitter:title" content="推し曲パズル｜90秒で、何曲わかる？">
 <meta name="twitter:description" content="AKB48のシングル曲で遊ぶ非公式パズル。ハイスコアに挑戦！">
 <meta name="twitter:image" content="./ogp.png">
-<meta name="twitter:image:alt" content="曲名ラッシュ。90秒で、何曲わかる？">
+<meta name="twitter:image:alt" content="推し曲パズル。90秒で、何曲わかる？">
 <!-- PAGES_CANONICAL -->
 <link rel="icon" type="image/png" href="./favicon.png">
 <link rel="apple-touch-icon" href="./favicon.png">
@@ -34,7 +34,7 @@
 <div class="environment" aria-hidden="true"><div class="beam beam-a"></div><div class="beam beam-b"></div><div class="beam beam-c"></div><div class="floor"></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <header class="topbar">
-  <a id="brandLink" class="brand" href="./" aria-label="曲名ラッシュ ホーム"><img class="brandmark" src="./logo.svg" width="42" height="42" alt=""><span><strong><span id="brandTitle">曲名ラッシュ</span><span class="sparkle">✦</span></strong><small id="brandTagline">AKB48の曲で遊ぶ非公式パズル</small></span></a>
+  <a id="brandLink" class="brand" href="./" aria-label="推し曲パズル ホーム"><img class="brandmark" src="./logo.svg" width="42" height="42" alt=""><span><strong><span id="brandTitle">推し曲パズル</span><span class="sparkle">✦</span></strong><small id="brandTagline">AKB48の曲で遊ぶ非公式パズル</small></span></a>
   <div class="head-actions"><button type="button" id="helpBtn" class="icon-btn" aria-label="遊び方" title="遊び方">?</button></div>
 </header>
 <main class="workspace">
@@ -62,8 +62,8 @@
       <div class="correct-call" id="correctCall" aria-hidden="true"><span id="callLabel"></span><strong id="callName"></strong><span id="callScore"></span></div>
       <div class="start-overlay" id="startOverlay">
         <div class="start-card" id="startCard">
-          <div class="start-emblem" aria-hidden="true"><span>曲</span><span>名</span><span>♪</span></div>
-          <h1 class="game-wordmark"><span>曲名</span><em id="startHeading">ラッシュ<span class="wordmark-star" aria-hidden="true">✦</span></em></h1>
+          <div class="start-emblem" aria-hidden="true"><span>推</span><span>し</span><span>曲</span></div>
+          <h1 class="game-wordmark"><span>推し曲</span><em id="startHeading">パズル<span class="wordmark-star" aria-hidden="true">✦</span></em></h1>
           <p class="start-description"><strong>90秒で、何曲わかる？</strong><span id="startDescription">AKB48のシングル曲で遊ぶ非公式パズル（全68曲）</span></p>
           <button type="button" class="primary start-btn" id="startBtn"><span class="play-triangle"></span> 90秒チャレンジ スタート</button>
           <div class="start-links"><button type="button" class="text-btn" id="startHelp">遊び方</button><button type="button" class="text-btn" id="lastResultBtn" hidden>前回の結果画像</button></div>

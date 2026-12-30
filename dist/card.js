@@ -14,7 +14,7 @@ try{
  if(media.downloadURL!==media.dataURL){const alt=document.createElement('a');alt.href=media.dataURL;alt.download=RESULT_FILENAME;alt.className='secondary action-link';alt.textContent='別の方法で保存';$('pageActions').append(alt)}
  if(canShareImage(media.file)){
   const share=document.createElement('button');share.className='secondary';share.type='button';share.textContent='画像を共有';
-  share.addEventListener('click',async()=>{try{await navigator.share({files:[media.file],title:'曲名ラッシュ'})}catch(e){if(e.name!=='AbortError')$('pageStatus').textContent='共有できませんでした。画像を長押しして保存してください。'}});$('pageActions').append(share);
+  share.addEventListener('click',async()=>{try{await navigator.share({files:[media.file],title:'推し曲パズル'})}catch(e){if(e.name!=='AbortError')$('pageStatus').textContent='共有できませんでした。画像を長押しして保存してください。'}});$('pageActions').append(share);
  }
  $('pageResult').hidden=false;
 }catch{$('pageError').hidden=false}
