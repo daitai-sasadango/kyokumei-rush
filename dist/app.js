@@ -5,7 +5,7 @@ import {titleFor,promotion} from './titles.js';
 import {quizBlocks} from './quiz.js';
 import {newRound,replayCode,verifyReplay} from './replay.js';
 import {GameAudio,canVibrate} from './audio.js';
-import {getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
+import {getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,postText,xPostURL,decodeResultHash} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const btn=(cls,label,action)=>{const e=el('button',cls,label);e.type='button';e.addEventListener('click',action);return e};
@@ -17,7 +17,10 @@ const slots=document.querySelector('.slots');
 for(let i=0;i<SIZE*SIZE;i++)slots.append(el('div','slot'));
 // First release is song-only. The reusable engine remains independent of its dataset.
 const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png'},sound=new GameAudio();
-const newGame=()=>newRound(crypto.getRandomValues(new Uint32Array(1))[0]);
+// A post links to the record of its round. Opening it shows the recalculated score and offers the same board.
+const linked=location.hash.startsWith('#r='),rival=linked?decodeResultHash(location.hash):null;
+let versus=false;
+const newGame=()=>newRound(versus?rival.seed:crypto.getRandomValues(new Uint32Array(1))[0]);
 let game=newGame(),state='idle',selected=[],deadline=0,lockedUntil=0,clock=0,roundToken=0,lastSecond=-1,callTimeout=0,toastTimeout=0,dialogKind='',lastResult=readLastResult();
 const tileNodes=new Map();
 const DROP_SETTLE_MS=300;
@@ -189,7 +192,8 @@ function openDialog(title,kind){
  dialogKind=kind;$('dialog').dataset.kind=kind;$('dialogTitle').textContent=title;$('dialogBody').replaceChildren();$('dialogClose').hidden=false;
  if(!$('dialog').open)$('dialog').showModal();return $('dialogBody');
 }
-function start(){
+function start(sameBoard){
+ versus=sameBoard===true&&Boolean(rival);
  sound.setPlaying(false);sound.cancelEffects();void sound.unlock();
  closeDialog();clearInterval(clock);const token=++roundToken;state='countdown';selected=[];game=newGame();for(const node of tileNodes.values())node.remove();tileNodes.clear();releaseBoard();
  $('startOverlay').hidden=false;$('startCard').hidden=true;$('countdown').hidden=false;drawTime(ROUND_SECONDS);refresh();feedback(config.ready);
@@ -211,7 +215,7 @@ function showResult(raw,live=false){
  const result=verifyReplay(raw?.replay);if(!result)return;
  if(previousMedia){retireResultFile(previousMedia);previousMedia=null}
  const body=openDialog('今回の結果','result');
- const text=shareText(result)+'\n'+playURL(location.href),title=titleFor(result);
+ const text=postText(result,location.href),title=titleFor(result);
  const layout=el('div','result-layout'),visual=el('div','result-visual'),actions=el('div','result-actions');
  const sr=el('p','sr-only','スコア '+fmt(result.score)+'点、最大コンボ '+result.maxCombo+'連、見つけた曲 '+result.found+'曲');
  body.append(sr);layout.append(visual,actions);body.append(layout);
@@ -222,6 +226,10 @@ function showResult(raw,live=false){
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
  const summary=el('div','result-brief');summary.append(el('span','result-eyebrow',title.name),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
+ if(live&&versus){
+  const gap=result.score-rival.score,box=el('p','versus '+(gap>0?'win':gap<0?'lose':'draw'));
+  box.append(el('strong','',gap>0?'勝ち！':gap<0?'あと少し！':'引き分け！'),document.createTextNode('相手 '+fmt(rival.score)+'点・あなた '+fmt(result.score)+'点'+(gap?'（'+fmt(Math.abs(gap))+'点差）':'')));actions.append(box);
+ }
  if(title.goal)actions.append(el('p','next-title',title.goal));
  const primaryActions=el('div','poster-buttons');actions.append(primaryActions);
  const pageURL=resultPageURL(result,location.href);
@@ -233,7 +241,7 @@ function showResult(raw,live=false){
   }
  }
  const post=el('a','secondary action-link x-post','Xに投稿');post.href=xPostURL(result,location.href);post.target='_blank';post.rel='noopener noreferrer';primaryActions.append(post);
- const other=el('div','result-other-actions');other.append(btn('secondary','結果をコピー',()=>copyResult(text)),btn('primary replay-btn','もう一度遊ぶ',start));actions.append(other);
+ const other=el('div','result-other-actions');other.append(btn('secondary','結果をコピー',()=>copyResult(text)),btn('primary replay-btn',versus?'同じ盤面でもう一度':'もう一度遊ぶ',()=>start(versus)));actions.append(other);
  const fallback=el('div','save-fallback');fallback.append(el('p','save-note','Xに投稿するときは、先に画像を保存して、投稿画面で付けてください。'));fallback.append(el('p','save-note','スマホで保存できないときは、画像を長押しするか、保存用ページを開いてください。'));const status=el('p','save-status');status.id='resultSaveStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');fallback.append(status);
  const page=el('a','save-page-link','保存用ページを開く');page.href=pageURL;page.target='_blank';page.rel='noopener noreferrer';fallback.append(page);
  const copy=btn('plain-link','保存用URLをコピー',()=>copyResult(pageURL,'保存用URLをコピーしました。Chromeなどで開けます。'));fallback.append(copy);
@@ -273,13 +281,13 @@ function applyMode(){
  $('foundUnit').textContent=config.unit;$('historyHeading').textContent=config.history;
  $('ruleOneTitle').textContent='曲名を作る';$('ruleOneCopy').textContent='1〜3文字のブロックを順番にタップ。曲名が完成すると正解。';
  $('ruleTwoCopy').textContent='正解から10秒以内に次の'+config.noun+'を作るとコンボが続く。';
- const url=new URL(location.href);url.searchParams.delete('mode');url.hash='';
- window.history.replaceState(null,'',url.href);$('brandLink').href=url.href;
+ const url=new URL(location.href);url.searchParams.delete('mode');if(!rival)url.hash='';
+ window.history.replaceState(null,'',url.href);url.hash='';$('brandLink').href=url.href;
 }
 function askRestart(){
  if(state!=='playing')return;const body=openDialog('ゲームをやり直す？','restart');
  body.append(el('p','','ここまでのスコアと見つけた曲は消えます。この画面を開いている間も時間は進みます。'));
- const row=el('div','dialog-actions');row.append(btn('secondary','続ける',closeDialog),btn('primary','やり直す',start));body.append(row);
+ const row=el('div','dialog-actions');row.append(btn('secondary','続ける',closeDialog),btn('primary','やり直す',()=>start(versus)));body.append(row);
 }
 function soundHUD(){
  const enabled=!sound.settings.muted&&(sound.settings.effects>0||sound.settings.bgm>0);
@@ -311,10 +319,16 @@ function audioSettings(){
 $('soundToggle').addEventListener('click',()=>{const on=sound.settings.muted||(sound.settings.effects===0&&sound.settings.bgm===0);sound.update(on?{muted:false,...(sound.settings.effects===0&&sound.settings.bgm===0?{effects:70,bgm:12}:{})}:{muted:true});soundHUD();if(on)void sound.unlock()});
 $('audioSettings').addEventListener('click',()=>{void sound.unlock();audioSettings()});
 $('lastResultBtn').hidden=!lastResult;$('lastResultBtn').addEventListener('click',()=>{if(lastResult)fontsReady.then(()=>showResult(lastResult))});
-$('startBtn').addEventListener('click',start);$('startHelp').addEventListener('click',help);$('helpBtn').addEventListener('click',help);
+if(rival){
+ $('startCard').classList.add('has-rival');$('rival').hidden=false;$('rivalTitle').textContent=titleFor(rival).name;$('rivalPoints').textContent=fmt(rival.score)+'点';
+ $('rivalStats').textContent=rival.found+'曲・最大'+rival.maxCombo+'コンボ';$('startBtn').className='secondary start-btn';$('startBtn').textContent='新しい盤面で遊ぶ';$('rivalBtn').addEventListener('click',()=>start(true));
+}else if(linked)$('rivalBad').hidden=false;
+// Another record, or the plain page, opened in the same tab.
+addEventListener('hashchange',()=>location.reload());
+$('startBtn').addEventListener('click',()=>start(false));$('startHelp').addEventListener('click',help);$('helpBtn').addEventListener('click',help);
 $('undoBtn').addEventListener('click',undo);$('clearBtn').addEventListener('click',clearSelection);$('shuffleBtn').addEventListener('click',shuffle);
 $('historyBtn').addEventListener('click',history);$('restartBtn').addEventListener('click',askRestart);$('termsBtn').addEventListener('click',terms);$('dialogClose').addEventListener('click',closeDialog);
-$('dialog').addEventListener('close',()=>{if(state==='ended'){state='idle';$('startOverlay').hidden=false;$('startCard').hidden=false;$('countdown').hidden=true;drawHUD();drawBoard();drawSelection();drawCombo();$('startBtn').textContent='もう一度遊ぶ'}});
+$('dialog').addEventListener('close',()=>{if(state==='ended'){state='idle';$('startOverlay').hidden=false;$('startCard').hidden=false;$('countdown').hidden=true;drawHUD();drawBoard();drawSelection();drawCombo();if(!rival)$('startBtn').textContent='もう一度遊ぶ'}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!$('dialog').open&&state==='playing'){e.preventDefault();undo()}});
 document.addEventListener('visibilitychange',()=>{sound.setHidden(document.hidden);if(!document.hidden)tick()});
 if(canVibrate()){$('audioSettings').textContent='音・振動';$('audioSettings').setAttribute('aria-label','音・振動の設定')}

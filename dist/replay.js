@@ -36,6 +36,6 @@ function replay(code){
   // One spelling per round, so a record cannot be padded or rewritten.
   if(replayCode(game)!==code)return null;
   const entries=game.found.map(item=>Object.freeze({...item})),result={score:game.score,maxCombo:game.maxCombo,found:entries.length,completed:game.allFound,songs:Object.freeze(entries.slice(0,3).map(e=>e.name)),entries:Object.freeze(entries)};
-  return Object.freeze({...result,quiz:quizFor(result),replay:code});
+  return Object.freeze({...result,quiz:quizFor(result),seed,replay:code});
  }catch{return null}
 }

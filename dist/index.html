@@ -65,6 +65,14 @@
           <div class="start-emblem" aria-hidden="true"><span class="hue0">曲</span><span class="hue1">名</span><span class="hue2">♪</span></div>
           <h1 class="game-wordmark"><span>曲名</span><em id="startHeading">ラッシュ<span class="wordmark-star" aria-hidden="true">✦</span></em></h1>
           <p class="start-description"><strong>90秒で、何曲わかる？</strong><span id="startDescription">AKB48のシングル曲で遊ぶ非公式パズル（全68曲）</span></p>
+          <section class="rival" id="rival" hidden aria-labelledby="rivalBadge">
+            <p class="rival-badge" id="rivalBadge">✓ 記録から計算し直した点数</p>
+            <p class="rival-score"><span id="rivalTitle"></span><strong id="rivalPoints"></strong></p>
+            <p class="rival-stats" id="rivalStats"></p>
+            <button type="button" class="primary start-btn" id="rivalBtn">同じ盤面に挑戦</button>
+            <p class="rival-note">画像と点数が違うときは、画像の加工かもしれません。</p>
+          </section>
+          <p class="rival-bad" id="rivalBad" role="status" hidden>このリンクの記録は確認できませんでした。書き換えられたか、ゲームの更新で読めなくなった可能性があります。</p>
           <button type="button" class="primary start-btn" id="startBtn"><span class="play-triangle"></span> 90秒チャレンジ スタート</button>
           <div class="start-links"><button type="button" class="text-btn" id="startHelp">遊び方</button><button type="button" class="text-btn" id="lastResultBtn" hidden>前回の結果画像</button></div>
         </div>
