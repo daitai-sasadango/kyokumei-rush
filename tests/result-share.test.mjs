@@ -3,6 +3,8 @@ import {normalizeResult,resultPageURL,decodeResultHash,readLastResult,writeLastR
 import {SONG_TITLES} from '../dist/songs.js';
 import {createResultImage} from '../dist/result.js';
 import {titleFor,promotion,TITLES} from '../dist/titles.js';
+import {QUIZ_TITLES,quizFor,quizBlocks} from '../dist/quiz.js';
+import {songTokens} from '../dist/songs.js';
 const tracks=SONG_TITLES.slice(0,4);
 const result={score:1430,maxCombo:4,found:4,record:true,songs:tracks.slice(0,3),entries:tracks.map((name,i)=>({name,combo:i+1,earned:200+i*10}))};
 const normalized=normalizeResult(result);
@@ -30,7 +32,7 @@ const broken={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')
 assert.equal(readLastResult(broken),null);assert.doesNotThrow(()=>writeLastResult(result,broken));
 // Inspect the actual canvas text, including when old payloads contain record:true.
 const rendered=[];
-const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.push(text):key==='measureText'?(text)=>({width:text.length*20}):key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
+const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.push(text):key==='measureText'?(text)=>({width:text.length*20}):/Gradient$/.test(String(key))?()=>({addColorStop(){}}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>drawing})};
 globalThis.Path2D=class{};
 createResultImage(result,{site:'example.github.io/kyokumei-rush'});
@@ -38,7 +40,15 @@ assert.ok(rendered.includes('曲名ラッシュ'));
 assert.ok(rendered.includes('今回のポジション'));
 assert.ok(rendered.includes('#曲名ラッシュ'));
 assert.ok(rendered.includes('example.github.io/kyokumei-rush'));
-assert.ok(rendered.includes(titleFor(result).name));
+// The position is spelled one block per character, for every level.
+for(const {min,name} of TITLES){rendered.length=0;createResultImage({score:min,found:min?4:0,maxCombo:min?1:0,songs:[]});assert.ok(rendered.join('').includes(name),name)}
+// Quiz: a song the player did not find, stable, never already solved, the same on the save page.
+assert.ok(QUIZ_TITLES.length>=20);assert.equal(new Set(QUIZ_TITLES.map(t=>[...songTokens(t)].sort().join('|'))).size,QUIZ_TITLES.length);
+for(const t of QUIZ_TITLES){const mixed=quizBlocks(t),answer=songTokens(t);assert.deepEqual([...mixed].sort(),[...answer].sort());assert.notDeepEqual(mixed,[...answer]);assert.deepEqual(quizBlocks(t),mixed)}
+for(let score=100;score<3000;score+=70)assert.ok(!tracks.includes(quizFor({...result,score})));
+assert.ok(quizFor({score:9,found:68,maxCombo:1,songs:SONG_TITLES}));
+assert.equal(decoded.quiz,normalized.quiz);assert.ok(QUIZ_TITLES.includes(normalizeResult({...result,quiz:'<script>'}).quiz));
+assert.ok(!shareText(result).includes(normalized.quiz));
 assert.equal(titleFor({score:0}).goal,'あと1曲で研究生に合格！');
 assert.equal(titleFor({score:699}).name,'アンダーガールズ');assert.equal(titleFor({score:699}).goal,'あと1点で選抜入り！');
 assert.equal(titleFor({score:700}).name,'選抜メンバー');assert.equal(titleFor({score:1500}).goal,'あと1,000点で絶対的センター誕生！');

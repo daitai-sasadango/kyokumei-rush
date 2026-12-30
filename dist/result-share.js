@@ -1,6 +1,7 @@
 import {SONG_TITLES,songKey} from './songs.js';
 import {points} from './engine.js';
 import {titleFor} from './titles.js';
+import {quizFor,isQuiz} from './quiz.js';
 const allowed=new Set(SONG_TITLES);
 const limit=(n,max)=>Number.isFinite(Number(n))?Math.max(0,Math.min(max,Math.floor(Number(n)))):0;
 export const LAST_RESULT_KEY='oshi-song-rush-last-result-v2';
@@ -21,10 +22,12 @@ export function normalizeResult(raw={}){
  const found=limit(raw.found,SONG_TITLES.length),songs=Array.isArray(raw.songs)?[...new Set(raw.songs.filter(x=>typeof x==='string'&&allowed.has(x)))].slice(0,Math.min(found,3)):[];
  const entryMap=new Map();if(Array.isArray(raw.entries))for(const e of raw.entries){if(e&&typeof e.name==='string'&&allowed.has(e.name)&&!entryMap.has(e.name))entryMap.set(e.name,{name:e.name,combo:limit(e.combo,found),earned:limit(e.earned,9999999)});if(entryMap.size>=found)break}
  const entries=found?[...entryMap.values()].slice(0,found):[];
- return {score:limit(raw.score,9999999),maxCombo:limit(raw.maxCombo,found),found,completed:found===SONG_TITLES.length,songs,entries,mode:'song',title:'曲名ラッシュ',unit:'曲'};
+ const result={score:limit(raw.score,9999999),maxCombo:limit(raw.maxCombo,found),found,completed:found===SONG_TITLES.length,songs,entries,mode:'song',title:'曲名ラッシュ',unit:'曲'};
+ // Kept with the result so the save page, which has no full song list, draws the same question.
+ return {...result,quiz:isQuiz(raw.quiz)?raw.quiz:quizFor(result)};
 }
 export function resultPageURL(result,base){
- const u=new URL('./card.html',base);const r=normalizeResult(result);if(!r)throw Error('Invalid result');u.hash=encodeURIComponent(JSON.stringify({score:r.score,maxCombo:r.maxCombo,found:r.found,songs:r.songs}));return u.toString();
+ const u=new URL('./card.html',base);const r=normalizeResult(result);if(!r)throw Error('Invalid result');u.hash=encodeURIComponent(JSON.stringify({score:r.score,maxCombo:r.maxCombo,found:r.found,songs:r.songs,quiz:r.quiz}));return u.toString();
 }
 // Posts link to play.html, a copy of the game without link-card metadata (made by build:pages).
 // X cannot attach an image while a link card is shown, and the result image is the point of the post.
@@ -33,7 +36,7 @@ export function siteLabel(base){const u=new URL('./',base);return (u.host+u.path
 export function shareText(result){
  const r=normalizeResult(result);if(!r)throw Error('Invalid result');
  const title=titleFor(r);
- return '曲名ラッシュ、今回のポジションは「'+title.name+'」！\n'+title.comment+'\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\nAKB48のシングル曲、90秒で何曲わかる？\n#曲名ラッシュ';
+ return '曲名ラッシュ、今回のポジションは「'+title.name+'」！\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\n画像のブロックを並べかえると、AKB48の何の曲？\n#曲名ラッシュ';
 }
 export function xPostURL(result,base){
  const u=new URL('https://x.com/intent/post');u.searchParams.set('text',shareText(result)+'\n'+playURL(base));return u.toString();

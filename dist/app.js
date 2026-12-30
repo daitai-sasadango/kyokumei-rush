@@ -2,6 +2,7 @@ import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multip
 import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
 import {createResultImage,fontsReady} from './result.js';
 import {titleFor,promotion} from './titles.js';
+import {quizBlocks} from './quiz.js';
 import {GameAudio} from './audio.js';
 import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
@@ -217,7 +218,7 @@ function showResult(raw,live=false){
  let media;
  try{
   media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));previousMedia=media;
-  const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。'+result.songs.join('、');img.src=media.dataURL;img.draggable=false;
+  const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。クイズ「並べかえると、何の曲？」'+quizBlocks(result.quiz).join('、');img.src=media.dataURL;img.draggable=false;
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
  const summary=el('div','result-brief');summary.append(el('span','result-eyebrow',title.name),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
@@ -238,6 +239,7 @@ function showResult(raw,live=false){
  const copy=btn('plain-link','保存用URLをコピー',()=>copyResult(pageURL,'保存用URLをコピーしました。Chromeなどで開けます。'));fallback.append(copy);
  if(media?.downloadURL&&media.downloadURL!==media.dataURL){const alt=el('a','save-page-link alternate-download','別の方法で保存');alt.href=media.dataURL;alt.download=RESULT_FILENAME;fallback.append(alt)}
  actions.append(fallback);
+ const answer=el('details','result-track-details');answer.append(el('summary','','画像のクイズの答えを見る'),el('p','quiz-answer','答えは「'+result.quiz+'」。返信がきたら答え合わせに使ってください。'));body.append(answer);
  if(result.entries.length){const details=el('details','result-track-details');details.append(el('summary','','見つけた曲をすべて見る（'+result.found+'曲）'));const found=el('div','found-list result-list');for(const item of result.entries)found.append(historyNode(item));details.append(found);body.append(details)}
 }
 function help(){

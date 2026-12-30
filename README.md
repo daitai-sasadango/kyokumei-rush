@@ -83,6 +83,7 @@ Claudeに連携済みのGitHubアカウントで、新規リポジトリのア�
 | dist/fonts/ | 同梱フォント（M PLUS Rounded 1c ほか。SIL OFL 1.1）。使う文字だけに絞ってある |
 | scripts/build-fonts.py | 同梱フォントの作り直し。曲や文言を足して `npm test` が文字不足で落ちたら実行 |
 | dist/titles.js | スコアに応じた称号 |
+| dist/quiz.js | 結果画像に載せる1問クイズ（見つけられなかった曲から出す） |
 | dist/result.js / result-share.js | 結果画像生成・共有・ローカル保存 |
 | dist/card.html / card.js | 結果画像の保存用ページ |
 | dist/logo.svg | ロゴ（結果画像の中は result.js が同じ形を描く） |
