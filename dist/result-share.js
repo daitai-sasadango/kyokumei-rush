@@ -32,7 +32,8 @@ export function playURL(base){const u=new URL('./play.html',base);u.search='';u.
 export function siteLabel(base){const u=new URL('./',base);return (u.host+u.pathname).replace(/\/$/,'')}
 export function shareText(result){
  const r=normalizeResult(result);if(!r)throw Error('Invalid result');
- return (r.found?'「'+titleFor(r).name+'」になりました！':'1曲も見つけられなかった…！')+'\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\nAKB48のシングル曲、90秒で何曲わかる？\n#曲名ラッシュ';
+ const title=titleFor(r);
+ return '曲名ラッシュ、今回のポジションは「'+title.name+'」！\n'+title.comment+'\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\nAKB48のシングル曲、90秒で何曲わかる？\n#曲名ラッシュ';
 }
 export function xPostURL(result,base){
  const u=new URL('https://x.com/intent/post');u.searchParams.set('text',shareText(result)+'\n'+playURL(base));return u.toString();

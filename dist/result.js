@@ -1,6 +1,5 @@
 // Original artwork, drawn locally. 4:5 for social feeds, no external images/fonts.
-import {SONG_TITLES} from './songs.js';
-import {titleFor} from './titles.js';
+import {TITLES,titleFor} from './titles.js';
 const font='"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
 const numfont='Arial,Helvetica,system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
@@ -33,19 +32,21 @@ export function createResultImage(result,{site=''}={}) {
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
- const {name:title,top:isTop}=titleFor(result),badgeColor=isTop?palette.gold:palette.cyan;
+ const {name:title,comment,level,top:isTop}=titleFor(result),badgeColor=isTop?palette.gold:palette.cyan;
  ctx.font='950 46px '+font;
  round(93,246,Math.min(890,ctx.measureText(title).width+104),74,37,badgeColor);
  star(133,283,16,palette.ink);
  txt(title,163,285,46,palette.ink,950,'left',785);
- txt('90秒チャレンジのスコア',96,355,29,palette.dim,800,'left',400);
+ txt('今回のポジション',984,285,26,palette.dim,750,'right',300);
+ txt(comment,96,356,33,palette.paper,850,'left',885);
  const scoreText=format(score);
  const sg=ctx.createLinearGradient(100,386,970,547);sg.addColorStop(0,'#fff');sg.addColorStop(.45,'#fff0b8');sg.addColorStop(1,'#77f4e7');
- ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,477,scoreText.length>7?141:189,sg,950,'left',895,numfont);ctx.shadowBlur=0;
- // Meter shows the factual count, not a fabricated rank.
- const meter=found/SONG_TITLES.length;
- round(96,566,888,12,6,'#5f638953');
- if(meter>0)round(96,566,Math.max(7,888*Math.min(1,meter)),12,6,edge);
+ ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,477,scoreText.length>7?141:189,sg,950,'left',800,numfont);
+ const scoreEnd=91+ctx.measureText(scoreText).width;ctx.shadowBlur=0;
+ txt('点',scoreEnd+14,518,58,palette.gold,900);
+ // Seven steps from the audition to the top position, filled up to this round's position.
+ const steps=TITLES.length-1,gap=10,stepW=(888-gap*(steps-1))/steps;
+ for(let i=0;i<steps;i++)round(96+i*(stepW+gap),566,stepW,14,7,i<level?edge:'#5f638953');
  // Side-by-side data blocks; no extra decorative badges.
  const statY=610,statH=171;
  for(const [x,label,val,suffix,color] of [[96,'最大コンボ',combo,'連',palette.pink],[552,'見つけた曲',found,'曲',palette.cyan]]){

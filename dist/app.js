@@ -1,7 +1,7 @@
 import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multiplier} from './engine.js';
 import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
 import {createResultImage} from './result.js';
-import {titleFor} from './titles.js';
+import {titleFor,promotion} from './titles.js';
 import {GameAudio} from './audio.js';
 import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
@@ -145,11 +145,12 @@ function shuffle(){
 }
 function animateClass(node,cls){node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
 function celebrate(item,refreshed){
- feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(refreshed?' · ブロック入れ替え':''),'good');
+ const up=promotion(game.score-item.earned,game.score);
+ feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(up?' · '+up:refreshed?' · ブロック入れ替え':''),'good');
  $('scoreDelta').textContent='+'+fmt(item.earned);animateClass($('scoreDelta'),'burst');animateClass($('stageFlash'),'flash');
- $('callLabel').textContent=item.combo>1?item.combo+' COMBO':'SONG FOUND!';
+ $('callLabel').textContent=up||(item.combo>1?item.combo+' COMBO':'SONG FOUND!');
  $('callName').textContent=item.name;$('callScore').textContent='+'+fmt(item.earned)+'  ×'+multiplier(item.combo);
- animateClass($('correctCall'),'show');clearTimeout(callTimeout);callTimeout=setTimeout(()=>$('correctCall').classList.remove('show'),650);
+ $('correctCall').classList.toggle('promoted',Boolean(up));animateClass($('correctCall'),'show');clearTimeout(callTimeout);callTimeout=setTimeout(()=>$('correctCall').classList.remove('show'),up?950:650);
  burstParticles(item.combo);
 }
 let particles=[],fxFrame=0,prevFrame=0;
@@ -206,7 +207,7 @@ function showResult(raw,live=false){
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
  const summary=el('div','result-brief');summary.append(el('span','result-eyebrow',title.name),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
- if(title.next)actions.append(el('p','next-title','あと'+fmt(title.next.points)+'点で「'+title.next.name+'」'));
+ if(title.goal)actions.append(el('p','next-title',title.goal));
  const primaryActions=el('div','poster-buttons');actions.append(primaryActions);
  const pageURL=resultPageURL(result,location.href);
  if(media?.dataURL){
@@ -241,7 +242,7 @@ function history(){
 }
 function terms(){
  const body=openDialog('利用・プライバシー','terms');
- body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
+ body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。「研究生」「選抜メンバー」「センター」などのポジションは点数に応じたゲーム内の称号で、実在のメンバーや活動とは関係ありません。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
  for(const [label,href] of [['公式ディスコグラフィー',SONGS_SOURCE],['GitHubプライバシーステートメント','https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement']]){const source=el('a','info-link',label);source.href=href;source.target='_blank';source.rel='noopener noreferrer';const row=el('div','source-link');row.append(source);body.append(row)}
 
 }
