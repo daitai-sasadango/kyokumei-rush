@@ -2,7 +2,7 @@ import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multip
 import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
 import {createResultImage} from './result.js';
 import {GameAudio} from './audio.js';
-import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,readBrowserBest,updateBrowserBest,retireResultFile} from './result-share.js';
+import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const btn=(cls,label,action)=>{const e=el('button',cls,label);e.type='button';e.addEventListener('click',action);return e};
@@ -13,8 +13,7 @@ const track=document.querySelector('.timer-track'),comboTrack=document.querySele
 const slots=document.querySelector('.slots');
 for(let i=0;i<SIZE*SIZE;i++)slots.append(el('div','slot'));
 // First release is song-only. The reusable engine remains independent of its dataset.
-const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',key:'oshi-song-rush-best-v1',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
-let best=readBrowserBest(config.key);
+const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
 const newGame=()=>new GameEngine(config.entries,seededRandom(crypto.getRandomValues(new Uint32Array(1))[0]),config.options);
 let game=newGame(),state='idle',selected=[],deadline=0,lockedUntil=0,clock=0,roundToken=0,lastSecond=-1,callTimeout=0,toastTimeout=0,dialogKind='',lastResult=readLastResult();
 const tileNodes=new Map();
@@ -84,7 +83,7 @@ function drawHistory(){
 }
 function drawHUD(){
  $('score').textContent=fmt(game.score);$('combo').replaceChildren(document.createTextNode(game.combo),el('small','','連'));
- $('bestScore').textContent=best===null?'—':fmt(best);$('shuffleLeft').textContent=game.shuffles;
+ $('shuffleLeft').textContent=game.shuffles;
  $('shuffleBtn').disabled=state!=='playing'||!game.shuffles;$('restartBtn').disabled=state!=='playing';
  stage.classList.toggle('combo-live',game.combo>=3);stage.classList.toggle('fever',game.combo>=5);
  document.body.classList.toggle('fever',game.combo>=5);
@@ -182,7 +181,7 @@ function start(){
 }
 function tick(){if(state!=='playing')return;const now=performance.now(),remain=(deadline-now)/1000;if(remain<=0){endGame();return}drawTime(remain);if(game.expireCombo(now)){drawHUD();feedback('コンボが途切れました。次の正解から再スタート！','bad')}drawCombo(now)}
 function endGame(completed=false){
- if(state!=='playing')return;state='ended';sound.setPlaying(false);sound.finish();clearInterval(clock);selected=[];releaseBoard();drawTime(completed?Math.max(0,(deadline-performance.now())/1000):0);best=updateBrowserBest(config.key,game.score,best);
+ if(state!=='playing')return;state='ended';sound.setPlaying(false);sound.finish();clearInterval(clock);selected=[];releaseBoard();drawTime(completed?Math.max(0,(deadline-performance.now())/1000):0);
  lastResult={score:game.score,maxCombo:game.maxCombo,found:game.found.length,completed,title:config.title,unit:config.unit,songs:game.found.slice(0,3).map(item=>item.name),entries:game.found.map(({name,combo,earned})=>({name,combo,earned}))};
  lastResult=normalizeResult(lastResult);writeLastResult(lastResult);$('lastResultBtn').hidden=false;
  refresh();feedback(completed?config.done:'タイムアップ！','good');showResult(lastResult,true);
@@ -240,7 +239,7 @@ function history(){
 }
 function terms(){
  const body=openDialog('利用・プライバシー','terms');
- body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。ベストスコア・前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
+ body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
  for(const [label,href] of [['公式ディスコグラフィー',SONGS_SOURCE],['GitHubプライバシーステートメント','https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement']]){const source=el('a','info-link',label);source.href=href;source.target='_blank';source.rel='noopener noreferrer';const row=el('div','source-link');row.append(source);body.append(row)}
 
 }

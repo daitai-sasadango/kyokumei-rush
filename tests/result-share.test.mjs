@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeResult,resultPageURL,decodeResultHash,readLastResult,writeLastResult,getResultFile,canShareImage,RESULT_FILENAME,readBrowserBest,updateBrowserBest,plausibleSharedResult,retireResultFile} from '../dist/result-share.js';
+import {normalizeResult,resultPageURL,decodeResultHash,readLastResult,writeLastResult,getResultFile,canShareImage,RESULT_FILENAME,plausibleSharedResult,retireResultFile} from '../dist/result-share.js';
 import {SONG_TITLES} from '../dist/songs.js';
 import {createResultImage} from '../dist/result.js';
 const tracks=SONG_TITLES.slice(0,4);
@@ -27,18 +27,6 @@ const memory=new Map(),storage={getItem:key=>memory.get(key)??null,setItem:(key,
 assert.equal(readLastResult(storage),null);writeLastResult(result,storage);assert.deepEqual(readLastResult(storage),normalized);
 const broken={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
 assert.equal(readLastResult(broken),null);assert.doesNotThrow(()=>writeLastResult(result,broken));
-const bestKey='oshi-song-rush-best-v1';
-assert.equal(readBrowserBest(bestKey,storage),null);
-assert.equal(updateBrowserBest(bestKey,0,null,storage),0);
-assert.equal(readBrowserBest(bestKey,storage),0);
-assert.equal(updateBrowserBest(bestKey,240,0,storage),240);
-assert.equal(updateBrowserBest(bestKey,100,240,storage),240);
-storage.setItem(bestKey,'420'); // another tab has set a newer best
-assert.equal(updateBrowserBest(bestKey,300,240,storage),420);
-storage.setItem(bestKey,'NaN');
-assert.equal(readBrowserBest(bestKey,storage),null);
-assert.equal(updateBrowserBest(bestKey,200,420,broken),420);
-assert.equal(readBrowserBest(bestKey,broken),null);
 // Inspect the actual canvas text, including when old payloads contain record:true.
 const rendered=[];
 const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.push(text):key==='measureText'?(text)=>({width:text.length*20}):key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
