@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10152d">
+<meta name="robots" content="noindex">
+<title>結果画像の保存 | 曲名ラッシュ</title>
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="song-mode save-page">
+<main class="save-page-main">
+ <header class="save-page-header"><a class="brand" href="./"><span class="brandmark"><b>曲</b><span class="brand-burst">✦</span></span><span><strong>曲名ラッシュ</strong><small>結果画像の保存</small></span></a></header>
+ <h1>結果画像を保存</h1>
+ <section id="pageResult" hidden>
+  <p class="save-page-instructions">「画像を保存」または画像を長押しして保存できます。</p>
+  <div class="save-page-actions" id="pageActions"></div>
+  <p id="pageStatus" role="status" aria-live="polite" class="save-note"></p>
+  <img id="pagePoster" class="result-poster full-poster" alt="チャレンジ結果画像" draggable="false">
+  <p class="save-page-instructions">アプリ内で保存できない場合は、ブラウザのメニューからChromeやSafariでこのページを開いてください。</p>
+ </section>
+ <p id="pageError" hidden>結果が見つかりませんでした。ゲームの結果画面から開いてください。</p>
+ <a href="./" class="secondary action-link back-to-game">ゲームに戻る</a>
+</main>
+<script type="module" src="./card.js"></script>
+</body>
+</html>

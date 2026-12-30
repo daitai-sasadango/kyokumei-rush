@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10152d">
+<meta name="description" content="90秒でAKB48のシングル表題曲を見つける、非公式のスピードパズル。">
+<title>曲名ラッシュ | 90秒の曲名パズル</title>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="曲名ラッシュ">
+<meta property="og:title" content="曲名ラッシュ｜90秒で、何曲わかる？">
+<meta property="og:description" content="AKB48のシングル曲名をつなげてハイスコアを狙う、非公式ファン制作の90秒パズル。">
+<meta property="og:image" content="./ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="曲名ラッシュ。90秒で、何曲わかる？">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="曲名ラッシュ｜90秒で、何曲わかる？">
+<meta name="twitter:description" content="AKB48のシングル曲で遊ぶ非公式パズル。ハイスコアに挑戦！">
+<meta name="twitter:image" content="./ogp.png">
+<meta name="twitter:image:alt" content="曲名ラッシュ。90秒で、何曲わかる？">
+<!-- PAGES_CANONICAL -->
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./favicon.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="song-mode">
+<div class="environment" aria-hidden="true"><div class="beam beam-a"></div><div class="beam beam-b"></div><div class="beam beam-c"></div><div class="floor"></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header class="topbar">
+  <a id="brandLink" class="brand" href="./" aria-label="曲名ラッシュ ホーム"><span class="brandmark" aria-hidden="true"><b id="brandGlyph">曲</b><span class="brand-burst">✦</span></span><span><strong><span id="brandTitle">曲名ラッシュ</span><span class="sparkle">✦</span></strong><small id="brandTagline">AKB48の曲で遊ぶ非公式パズル</small></span></a>
+  <div class="head-actions"><div class="best-pill" title="このブラウザ内の最高スコア。他の端末とは同期しません。"><span>端末ベスト</span><b id="bestScore" aria-label="このブラウザ内の最高スコア">—</b></div><button type="button" id="helpBtn" class="icon-btn" aria-label="遊び方" title="遊び方">?</button></div>
+</header>
+<main class="workspace">
+<section class="game-area" aria-label="曲名パズル">
+  <div class="hud">
+    <div class="hud-stat time-stat"><span class="stat-label"><i class="clock-icon"></i> 残り時間</span><strong id="time" class="timer">01<span>:</span>30</strong></div>
+    <div class="hud-stat score-stat"><span class="stat-label">SCORE</span><strong id="score">0</strong><span id="scoreDelta" class="score-delta" aria-hidden="true"></span></div>
+    <div class="hud-stat combo-stat"><span class="stat-label">COMBO</span><strong id="combo">0<small>連</small></strong></div>
+  </div>
+  <div class="timer-track" role="progressbar" aria-label="残り時間" aria-valuemin="0" aria-valuemax="90" aria-valuenow="90"><div id="timeFill"></div></div>
+  <div class="stage-frame">
+    <div class="stage-cap"><div class="rig"><i></i><i></i><i></i></div><div class="cap-line"></div><div class="audio-controls" role="group" aria-label="サウンド"><button id="soundToggle" type="button" aria-pressed="true" aria-label="サウンドを消音"><span class="sound-dot" aria-hidden="true"></span><span id="soundStatus">音 ON</span></button><button id="audioSettings" type="button" aria-label="音量設定">音量設定</button></div><div class="cap-line"></div><div class="rig"><i></i><i></i><i></i></div></div>
+    <div class="combo-window" id="comboWindow">
+      <div class="combo-window-head"><span class="combo-window-label"><span class="combo-bolt" aria-hidden="true">⚡</span> コンボ猶予</span><strong id="comboTime" class="combo-time">10.0<span>秒</span></strong></div>
+      <div class="combo-track" role="progressbar" aria-label="コンボ猶予" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div id="comboFill"></div></div>
+      <div class="combo-window-foot" id="comboHint">最初の正解からスタート</div>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="board-lights" aria-hidden="true"></div>
+      <div class="board" id="board" role="group" aria-label="文字ブロック">
+        <div class="slots" aria-hidden="true"></div><div class="tiles" id="tileLayer"></div>
+        <div class="board-effects" id="boardEffects" aria-hidden="true"></div>
+      </div>
+      <div class="stage-flash" id="stageFlash" aria-hidden="true"></div>
+      <div class="correct-call" id="correctCall" aria-hidden="true"><span id="callLabel"></span><strong id="callName"></strong><span id="callScore"></span></div>
+      <div class="start-overlay" id="startOverlay">
+        <div class="start-card" id="startCard">
+          <div class="start-emblem" aria-hidden="true"><span>曲</span><span>名</span><span>♪</span></div>
+          <h1 class="game-wordmark"><span>曲名</span><em id="startHeading">ラッシュ<span class="wordmark-star" aria-hidden="true">✦</span></em></h1>
+          <p class="start-description"><strong>90秒で、何曲わかる？</strong><span id="startDescription">AKB48のシングル曲で遊ぶ非公式パズル（全68曲）</span></p>
+          <button type="button" class="primary start-btn" id="startBtn"><span class="play-triangle"></span> 90秒チャレンジ開始</button>
+          <div class="start-links"><button type="button" class="text-btn" id="startHelp">遊び方</button><button type="button" class="text-btn" id="lastResultBtn" hidden>前回の結果画像</button></div>
+        </div>
+        <div id="countdown" class="countdown" hidden>3</div>
+      </div>
+    </div>
+    <div class="answer-area">
+      <div class="answer-head"><span id="selectionLabel">選択中の曲名</span><span id="selectionCount">0ブロック</span></div>
+      <div class="answer-row"><div id="answerSlots" class="answer-slots" aria-label="選択中の曲名"><span class="answer-placeholder">ブロックをタップ</span></div><button id="undoBtn" type="button" class="mini-action" aria-label="1ブロック戻す" title="1ブロック戻す" disabled>⌫</button><button id="clearBtn" type="button" class="mini-action clear-action" disabled>クリア</button></div>
+      <div id="feedback" class="feedback" aria-live="polite">曲名が完成すると自動で正解！</div>
+    </div>
+    <div class="stage-bottom">
+      <button type="button" id="shuffleBtn" class="control-btn" disabled><span class="shuffle-glyph" aria-hidden="true">⤨</span> シャッフル <b id="shuffleLeft">2</b></button>
+      <button type="button" id="historyBtn" class="control-btn"><span aria-hidden="true">≡</span> 発見した曲 <b id="foundCount">0</b> <span id="foundUnit">曲</span></button>
+      <button type="button" id="restartBtn" class="control-btn restart-control" disabled aria-label="やり直す" title="やり直す"><span aria-hidden="true">↺</span></button>
+    </div>
+  </div>
+</section>
+<aside class="side-panel">
+ <section class="side-card record-card">
+    <div class="side-head"><h2 id="historyHeading">発見した曲</h2><span id="foundRatio">0 / 68</span></div>
+    <div class="found-meter" aria-hidden="true"><div id="foundFill"></div></div>
+    <div class="found-list" id="foundList"><div class="empty-found"><span class="empty-star">✧</span><p>見つけた曲名がここに並びます。</p></div></div>
+  </section>
+  <section class="side-card how-card">
+    <h2>遊び方</h2>
+    <div class="rule-row"><span class="rule-glyph">字</span><span><strong id="ruleOneTitle">曲名を作る</strong><small id="ruleOneCopy">1〜3文字のブロックを順番にタップ。曲名で自動正解。</small></span></div>
+    <div class="rule-row"><span class="rule-glyph combo-rule">⚡</span><span><strong>10秒以内に次の正解</strong><small id="ruleTwoCopy">正解から10秒以内に次の曲名を作るとコンボ継続。</small></span></div>
+    <div class="rule-row"><span class="rule-glyph score-rule">×3</span><span><strong>コンボで得点アップ</strong><small>5コンボ以上で得点3倍。90秒でハイスコアを狙おう。</small></span></div>
+  </section>
+</aside>
+</main>
+<footer><span>非公式ファン制作 · 公式写真・ロゴ・楽曲音源は不使用</span><button class="text-btn" id="termsBtn">利用・プライバシー</button></footer>
+<dialog id="dialog" class="dialog" aria-labelledby="dialogTitle"><div class="dialog-shell"><div class="dialog-header"><h2 id="dialogTitle"></h2><button id="dialogClose" class="icon-btn" type="button" aria-label="閉じる">×</button></div><div id="dialogBody"></div></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
