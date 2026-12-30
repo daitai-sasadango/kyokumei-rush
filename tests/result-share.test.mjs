@@ -74,7 +74,7 @@ assert.equal(siteLabel('https://example.github.io/kyokumei-rush/play.html?a=1#b'
 assert.ok(shareText(result).startsWith('曲名ラッシュ、今回のポジションは「'+titleFor(result).name+'」！'));
 const post=new URL(xPostURL(result,'https://example.github.io/kyokumei-rush/?a=1#b'));
 assert.equal(post.origin+post.pathname,'https://x.com/intent/post');
-assert.equal(post.searchParams.get('text'),shareText(result)+'\n同じ盤面に挑戦：https://example.github.io/kyokumei-rush/play.html#r='+result.replay);
+assert.equal(post.searchParams.get('text'),shareText(result)+'\nこの点数に挑戦：https://example.github.io/kyokumei-rush/play.html#r='+result.replay);
 // Worst case stays inside X's 280 limit (Japanese counts 2, any URL counts 23).
 for(const {min} of TITLES)assert.ok([...shareText({score:min||0,found:min?68:0,maxCombo:min?68:0})].length*2+18+24<=280);
 assert.ok(!rendered.some(text=>text.includes('自己ベスト')));

@@ -8,14 +8,14 @@ export function resultPageURL(result,base){
 }
 // Posts link to play.html, a copy of the game without link-card metadata (made by build:pages).
 // X cannot attach an image while a link card is shown, and the result image is the point of the post.
-// With a result, the link carries its record: whoever opens it sees the recalculated score and can play the same board.
+// With a result, the link carries its record: whoever opens it sees the recalculated score to beat.
 export function playURL(base,result){const u=new URL('./play.html',base);u.search='';u.hash=result?.replay?'r='+result.replay:'';return u.toString()}
 export function siteLabel(base){const u=new URL('./',base);return (u.host+u.pathname).replace(/\/$/,'')}
 export function shareText(result){
  const r=result,title=titleFor(r);
  return '曲名ラッシュ、今回のポジションは「'+title.name+'」！\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\n画像のブロックを並べかえると、AKB48の何の曲？\n#曲名ラッシュ';
 }
-export const postText=(result,base)=>shareText(result)+'\n同じ盤面に挑戦：'+playURL(base,result);
+export const postText=(result,base)=>shareText(result)+'\nこの点数に挑戦：'+playURL(base,result);
 export function xPostURL(result,base){
  const u=new URL('https://x.com/intent/post');u.searchParams.set('text',postText(result,base));return u.toString();
 }
