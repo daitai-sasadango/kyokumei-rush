@@ -1,6 +1,6 @@
 import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multiplier} from './engine.js';
 import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
-import {createResultImage} from './result.js';
+import {createResultImage,fontsReady} from './result.js';
 import {titleFor,promotion} from './titles.js';
 import {GameAudio} from './audio.js';
 import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
@@ -288,7 +288,7 @@ function audioSettings(){
 }
 $('soundToggle').addEventListener('click',()=>{const on=sound.settings.muted||(sound.settings.effects===0&&sound.settings.bgm===0);sound.update(on?{muted:false,...(sound.settings.effects===0&&sound.settings.bgm===0?{effects:70,bgm:12}:{})}:{muted:true});soundHUD();if(on)void sound.unlock()});
 $('audioSettings').addEventListener('click',()=>{void sound.unlock();audioSettings()});
-$('lastResultBtn').hidden=!lastResult;$('lastResultBtn').addEventListener('click',()=>{if(lastResult)showResult(lastResult)});
+$('lastResultBtn').hidden=!lastResult;$('lastResultBtn').addEventListener('click',()=>{if(lastResult)fontsReady.then(()=>showResult(lastResult))});
 $('startBtn').addEventListener('click',start);$('startHelp').addEventListener('click',help);$('helpBtn').addEventListener('click',help);
 $('undoBtn').addEventListener('click',undo);$('clearBtn').addEventListener('click',clearSelection);$('shuffleBtn').addEventListener('click',shuffle);
 $('historyBtn').addEventListener('click',history);$('restartBtn').addEventListener('click',askRestart);$('termsBtn').addEventListener('click',terms);$('dialogClose').addEventListener('click',closeDialog);

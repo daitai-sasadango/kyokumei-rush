@@ -80,6 +80,8 @@ Claudeに連携済みのGitHubアカウントで、新規リポジトリのア�
 | dist/index.html / style.css / app.js | ゲームUI |
 | dist/engine.js / songs.js | 盤面・得点・曲名データ |
 | dist/audio.js / audio/ | オリジナル音声とサウンド制御 |
+| dist/fonts/ | 同梱フォント（M PLUS Rounded 1c ほか。SIL OFL 1.1）。使う文字だけに絞ってある |
+| scripts/build-fonts.py | 同梱フォントの作り直し。曲や文言を足して `npm test` が文字不足で落ちたら実行 |
 | dist/titles.js | スコアに応じた称号 |
 | dist/result.js / result-share.js | 結果画像生成・共有・ローカル保存 |
 | dist/card.html / card.js | 結果画像の保存用ページ |

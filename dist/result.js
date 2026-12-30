@@ -1,8 +1,13 @@
 // Original artwork, drawn locally. 4:5 for social feeds, no external images/fonts.
 import {TITLES,titleFor} from './titles.js';
-const font='"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
-const numfont='Arial,Helvetica,system-ui,sans-serif';
+const font='"KR Rounded","Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
+const numfont='"KR Rounded",Arial,Helvetica,system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
+// Canvas text does not wait for web fonts by itself. Give up after a few seconds and draw with a device font.
+export const fontsReady=globalThis.document?.fonts?Promise.race([
+ Promise.all([500,700,900].map(w=>document.fonts.load(w+' 20px "KR Rounded"','曲A1'))).catch(()=>{}),
+ new Promise(done=>setTimeout(done,4000))
+]):Promise.resolve();
 export function createResultImage(result,{site=''}={}) {
  const c=document.createElement('canvas');c.width=1080;c.height=1350;
  const ctx=c.getContext('2d'),W=c.width,H=c.height;

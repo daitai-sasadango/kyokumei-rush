@@ -26,6 +26,12 @@ try {
       if (reference !== './') assert.ok((await stat(join(output,reference))).isFile());
     }
   }
+  // Every character on screen must be in the bundled fonts, or it falls back to a device font.
+  const covered=new Set(await readFile(join(output,'fonts/chars.txt'),'utf8')),missing=new Set();
+  for (const file of await readdir(output)) if (/\.(js|html)$/.test(file))
+    for (const ch of await readFile(join(output,file),'utf8')) if (!/[\r\n\t]/.test(ch)&&!covered.has(ch)) missing.add(ch);
+  assert.deepEqual([...missing],[],'run scripts/build-fonts.py');
+  assert.ok((await stat(join(output,'fonts/OFL.txt'))).isFile());
   assert.ok((await stat(join(output,'.nojekyll'))).isFile());
   assert.ok(!(await readdir(output)).includes('.openai'));
   const png=await readFile(join(output,'ogp.png'));

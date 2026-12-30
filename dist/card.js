@@ -1,7 +1,8 @@
-import {createResultImage} from './result.js';
+import {createResultImage,fontsReady} from './result.js';
 import {decodeResultHash,getResultFile,RESULT_FILENAME,canShareImage,siteLabel} from './result-share.js';
 const $=id=>document.getElementById(id);
 try{
+ await fontsReady;
  const result=decodeResultHash(location.hash);
  if(!result)throw Error('Invalid result');
  const media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));
