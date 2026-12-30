@@ -33,7 +33,7 @@ export function createResultImage(result,{site=''}={}) {
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
- const title=titleFor(result).name,badgeColor=result.completed?palette.gold:palette.cyan;
+ const {name:title,top:isTop}=titleFor(result),badgeColor=isTop?palette.gold:palette.cyan;
  ctx.font='950 46px '+font;
  round(93,246,Math.min(890,ctx.measureText(title).width+104),74,37,badgeColor);
  star(133,283,16,palette.ink);
