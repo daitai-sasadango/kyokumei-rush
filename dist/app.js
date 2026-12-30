@@ -3,7 +3,7 @@ import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
 import {createResultImage,fontsReady} from './result.js';
 import {titleFor,promotion} from './titles.js';
 import {quizBlocks} from './quiz.js';
-import {GameAudio} from './audio.js';
+import {GameAudio,canVibrate} from './audio.js';
 import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
@@ -288,7 +288,7 @@ function soundHUD(){
  $('soundStatus').textContent=enabled?'音 ON':'音 OFF';
 }
 function audioSettings(){
- const body=openDialog('音量設定','audio');
+ const body=openDialog(canVibrate()?'音と振動の設定':'音量設定','audio');
  body.append(el('p','audio-intro','効果音とBGMの音量を別々に調整できます。'));
  for(const [key,label,description] of [['effects','効果音','タップ・正解・落下の音'],['bgm','BGM','ゲーム中の静かな音楽']]){
   const wrap=el('div','volume-row'), head=el('div','volume-head'),title=el('label','',label),number=el('output','',sound.settings[key]+'%'),range=el('input','volume-slider');
@@ -298,7 +298,13 @@ function audioSettings(){
   range.addEventListener('change',()=>{if(key==='effects')sound.tap()});
   head.append(title,number);wrap.append(head,range,el('small','',description));body.append(wrap);
  }
- if(state==='playing')body.append(el('p','dialog-note','音量調整中も時間は進みます。'));
+ if(canVibrate()){
+  const row=el('label','volume-row vibration-row'),words=el('span'),box=el('input','vibration-switch');
+  words.append(el('strong','','振動'),el('small','','タップと正解に合わせて震えます。音がOFFでも動きます。'));
+  box.type='checkbox';box.id='vibrationSwitch';box.checked=sound.settings.vibration;box.setAttribute('role','switch');
+  box.addEventListener('change',()=>{sound.update({vibration:box.checked});sound.vibrate(30)});row.append(words,box);body.append(row);
+ }
+ if(state==='playing')body.append(el('p','dialog-note','設定中も時間は進みます。'));
  const sample=btn('secondary full-btn','効果音を試聴する',async()=>{if(sound.settings.muted){sound.update({muted:false});soundHUD()}const ok=await sound.unlock();if(!ok){toast('音声を利用できません。');return}if(sound.settings.effects===0){toast('効果音の音量を上げてください。');return}sound.tap();sound.play('tap',{delay:.2,rate:1.04});sound.play('match',{delay:.5});sound.play('drop',{delay:1.65,volume:.8})});
  body.append(sample,btn('primary full-btn','閉じる',closeDialog));
 }
@@ -311,4 +317,5 @@ $('historyBtn').addEventListener('click',history);$('restartBtn').addEventListen
 $('dialog').addEventListener('close',()=>{if(state==='ended'){state='idle';$('startOverlay').hidden=false;$('startCard').hidden=false;$('countdown').hidden=true;drawHUD();drawBoard();drawSelection();drawCombo();$('startBtn').textContent='もう一度遊ぶ'}});
 document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!$('dialog').open&&state==='playing'){e.preventDefault();undo()}});
 document.addEventListener('visibilitychange',()=>{sound.setHidden(document.hidden);if(!document.hidden)tick()});
+if(canVibrate()){$('audioSettings').textContent='音・振動';$('audioSettings').setAttribute('aria-label','音・振動の設定')}
 applyMode();soundHUD();refresh();drawTime(ROUND_SECONDS);feedback(config.ready);
