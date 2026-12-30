@@ -32,6 +32,7 @@ assert.equal(readLastResult(broken),null);assert.doesNotThrow(()=>writeLastResul
 const rendered=[];
 const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.push(text):key==='measureText'?(text)=>({width:text.length*20}):key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}});
 globalThis.document={createElement:()=>({getContext:()=>drawing})};
+globalThis.Path2D=class{};
 createResultImage(result,{site:'example.github.io/kyokumei-rush'});
 assert.ok(rendered.includes('曲名ラッシュ'));
 assert.ok(rendered.includes('今回のポジション'));
