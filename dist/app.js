@@ -29,8 +29,22 @@ function settleBoard(){
 }
 function releaseBoard(){clearTimeout(settleTimer);lockedUntil=0;$('board').classList.remove('settling');$('board').setAttribute('aria-busy','false')}
 function position(node,i){node.style.setProperty('--r',Math.floor(i/SIZE));node.style.setProperty('--c',i%SIZE)}
+const hueOf=id=>'hue'+(Number(id.slice(1))*7%3);
+let soundedId=null;
+// Squash and sound start on touch, so the block answers the finger. Selection itself stays on click.
+function pressable(node,id){
+ const release=wobble=>{if(!node.classList.contains('press'))return;node.classList.remove('press');if(wobble&&!motion.matches)animateClass(node,'jelly')};
+ node.addEventListener('pointerdown',e=>{
+  soundedId=null;if(e.button||state!=='playing'||performance.now()<lockedUntil)return;
+  node.classList.remove('enter','jelly');node.classList.add('press');
+  const off=selected.includes(id);if(!off&&selected.length>=game.maxLength)return;
+  sound.tap(selected.length,off);soundedId=id;
+ });
+ node.addEventListener('pointerup',()=>release(true));
+ for(const type of ['pointerleave','pointercancel'])node.addEventListener(type,()=>{if(node.classList.contains('press')){soundedId=null;release(true)}});
+}
 function makeTile(t){
- const node=btn('tile','',()=>choose(t.id));node.dataset.id=t.id;node.dataset.char=t.ch;node.dataset.length=Array.from(t.ch).length;
+ const node=btn('tile '+hueOf(t.id),'',()=>choose(t.id));pressable(node,t.id);node.dataset.id=t.id;node.dataset.char=t.ch;node.dataset.length=Array.from(t.ch).length;
  node.append(el('span','glyph',t.ch));node.setAttribute('aria-label',t.ch);node.setAttribute('aria-pressed','false');return node;
 }
 function drawBoard({animate=false,old=[],removed=[]}={}){
@@ -40,7 +54,7 @@ function drawBoard({animate=false,old=[],removed=[]}={}){
   if(current.has(id))continue;
   if(removeSet.has(id)&&!motion.matches){
    const i=old.findIndex(t=>t?.id===id);
-   if(i>=0){const burst=el('span','burst-tile',old[i].ch);position(burst,i);$('boardEffects').append(burst);setTimeout(()=>burst.remove(),420)}
+   if(i>=0){const burst=el('span','burst-tile '+hueOf(id),old[i].ch);burst.style.setProperty('--delay',removed.indexOf(id)*28+'ms');position(burst,i);$('boardEffects').append(burst);setTimeout(()=>burst.remove(),380+removed.length*28)}
   }
   node.remove();tileNodes.delete(id);
  }
@@ -62,7 +76,7 @@ function drawSelection(){
   node.querySelector('.order')?.remove();if(i>=0)node.append(el('span','order',String(i+1)));
  }
  const answer=$('answerSlots');answer.replaceChildren();
- selected.forEach(id=>{const t=game.lookup(id);if(t)answer.append(el('span','answer-char',t.ch))});
+ selected.forEach(id=>{const t=game.lookup(id);if(t)answer.append(el('span','answer-char '+hueOf(id),t.ch))});
  if(!selected.length)answer.append(el('span','answer-placeholder','順番にタップしよう'));
  $('selectionCount').textContent=selected.length+'個';
  if(selected.length)answer.scrollLeft=answer.scrollWidth;
@@ -119,11 +133,11 @@ function choose(id){
  if(!stillPlaying())return;
  const now=performance.now();if(now>=deadline){endGame();return}
  const token=game.lookup(id);if(!token)return;
- const idx=selected.indexOf(id);
- if(idx>=0){sound.tap(true);selected.splice(idx,1);drawSelection();feedback('');return}
+ const idx=selected.indexOf(id),sounded=soundedId===id;soundedId=null;
+ if(idx>=0){if(!sounded)sound.tap(0,true);selected.splice(idx,1);drawSelection();feedback('');return}
  if(selected.length>=game.maxLength){feedback('これ以上は選べません。1つ戻すか、クリアしよう。','bad');return}
- sound.tap();
- const tile=tileNodes.get(id);if(tile&&!motion.matches){animateClass(tile,'press-pop')}
+ // Keyboard and assistive input arrive as a click only.
+ if(!sounded){sound.tap(selected.length);const tile=tileNodes.get(id);if(tile&&!motion.matches)animateClass(tile,'jelly')}
  selected.push(id);
  const old=game.board.slice(),result=game.submit(selected,now);
  if(result.type==='correct'){
@@ -137,8 +151,8 @@ function choose(id){
   else feedback('');
  }
 }
-function clearSelection(){if(!stillPlaying())return;sound.tap(true);selected=[];drawSelection();feedback('')}
-function undo(){if(!stillPlaying()||!selected.length)return;sound.tap(true);selected.pop();drawSelection();feedback('')}
+function clearSelection(){if(!stillPlaying())return;sound.tap(0,true);selected=[];drawSelection();feedback('')}
+function undo(){if(!stillPlaying()||!selected.length)return;sound.tap(0,true);selected.pop();drawSelection();feedback('')}
 function shuffle(){
  if(!stillPlaying()||!game.shuffle())return;
  sound.play('drop',{volume:.8});selected=[];settleBoard();drawBoard({animate:true});drawSelection();drawHUD();feedback('ブロックをシャッフルしました。');
@@ -283,7 +297,7 @@ function audioSettings(){
   head.append(title,number);wrap.append(head,range,el('small','',description));body.append(wrap);
  }
  if(state==='playing')body.append(el('p','dialog-note','音量調整中も時間は進みます。'));
- const sample=btn('secondary full-btn','効果音を試聴する',async()=>{if(sound.settings.muted){sound.update({muted:false});soundHUD()}const ok=await sound.unlock();if(!ok){toast('音声を利用できません。');return}if(sound.settings.effects===0){toast('効果音の音量を上げてください。');return}sound.tap();sound.play('tap2',{delay:.16,volume:.8});sound.play('match',{delay:.32,volume:.8});sound.play('drop',{delay:.56,volume:.7})});
+ const sample=btn('secondary full-btn','効果音を試聴する',async()=>{if(sound.settings.muted){sound.update({muted:false});soundHUD()}const ok=await sound.unlock();if(!ok){toast('音声を利用できません。');return}if(sound.settings.effects===0){toast('効果音の音量を上げてください。');return}sound.tap();sound.play('tap',{delay:.2,rate:1.04});sound.play('match',{delay:.5});sound.play('drop',{delay:1.65,volume:.8})});
  body.append(sample,btn('primary full-btn','閉じる',closeDialog));
 }
 $('soundToggle').addEventListener('click',()=>{const on=sound.settings.muted||(sound.settings.effects===0&&sound.settings.bgm===0);sound.update(on?{muted:false,...(sound.settings.effects===0&&sound.settings.bgm===0?{effects:70,bgm:12}:{})}:{muted:true});soundHUD();if(on)void sound.unlock()});
