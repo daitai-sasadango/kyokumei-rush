@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {preparePages, pagesBase} from '../scripts/prepare-pages.mjs';
 import {resultPageURL} from '../dist/result-share.js';
+import {newRound,replayCode} from '../dist/replay.js';
 const source=fileURLToPath(new URL('../dist',import.meta.url));
 const output=await mkdtemp(join(tmpdir(),'kyokumei-pages-'));
 try {
@@ -36,7 +37,7 @@ try {
   assert.ok(!(await readdir(output)).includes('.openai'));
   const png=await readFile(join(output,'ogp.png'));
   assert.equal(png.readUInt32BE(16),1200); assert.equal(png.readUInt32BE(20),630);
-  const url=new URL(resultPageURL({score:0,maxCombo:0,found:0},base+'/?ignore=true'));
+  const url=new URL(resultPageURL({replay:replayCode(newRound(1))},base+'/?ignore=true'));
   assert.equal(url.pathname,'/kyokumei-rush/card.html');assert.equal(url.search,'');
   assert.equal(new URL('./audio/ambient.mp3',base+'/audio.js').href,base+'/audio/ambient.mp3');
 } finally { await rm(output,{recursive:true,force:true}); }

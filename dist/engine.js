@@ -36,12 +36,14 @@ export class GameEngine{
   this.tokenize=tokenize;this.flexible=flexible;this.names=[...new Set(names.map(x=>x.trim().normalize('NFC')).filter(x=>x.length&&tokenize(x).length>0&&tokenize(x).length<=CAPACITY))];
   this.wordMap=new Map(this.names.map(name=>[tokenize(name).join(''),name]));this.nameSet=new Set(this.names);this.maxLength=flexible?CAPACITY:Math.max(...this.names.map(x=>tokenize(x).length));
   this.rng=rng;this.serial=0;this.score=0;this.combo=0;this.maxCombo=0;this.found=[];this.foundSet=new Set();
-  this.lastCorrectAt=null;this.shuffles=SHUFFLES;this.exposure=new Map();this.board=this.freshBoard();
+  this.lastCorrectAt=null;this.origin=0;this.log=[];this.shuffles=SHUFFLES;this.exposure=new Map();this.board=this.freshBoard();
  }
  get remaining(){return this.names.filter(x=>!this.foundSet.has(x))}
  get allFound(){return this.found.length===this.names.length}
  makeTile(ch){return{id:'b'+(++this.serial),ch,kind:'board'}}
- comboRemaining(now){return this.combo&&this.lastCorrectAt!==null?Math.max(0,Math.min(COMBO_MS,COMBO_MS-(now-this.lastCorrectAt))):0}
+ // Whole milliseconds since the round began. The record keeps the same numbers, so a replay scores identically.
+ time(now){return Math.round(now-this.origin)}
+ comboRemaining(now){return this.combo&&this.lastCorrectAt!==null?Math.max(0,Math.min(COMBO_MS,COMBO_MS-(this.time(now)-this.lastCorrectAt))):0}
  expireCombo(now){
   if(this.combo>0&&this.comboRemaining(now)<=0){this.combo=0;return true}return false;
  }
@@ -120,7 +122,8 @@ export class GameEngine{
   if(!s||!s.tokens.length||!name)return{type:'notmatch'};
   if(this.foundSet.has(name))return{type:'duplicate',name};
   const old=this.board.slice(),removed=s.tokens.map(t=>t.id);
-  this.combo+=1;this.lastCorrectAt=now;this.maxCombo=Math.max(this.maxCombo,this.combo);
+  this.log.push({at:this.time(now),cells:removed.map(id=>old.findIndex(t=>t?.id===id))});
+  this.combo+=1;this.lastCorrectAt=this.time(now);this.maxCombo=Math.max(this.maxCombo,this.combo);
   const earned=points(name,this.combo,s.tokens.length);this.score+=earned;
   const item={name,combo:this.combo,earned};this.found.push(item);this.foundSet.add(name);
   const consumed=new Set(removed),board=Array(CAPACITY).fill(null);
@@ -136,5 +139,5 @@ export class GameEngine{
   }else this.board=board;
   return{type:'correct',item,removed,refreshed,done:this.allFound,board:this.board};
  }
- shuffle(){if(this.shuffles<=0||this.allFound)return false;this.shuffles--;this.board=this.freshBoard();return true}
+ shuffle(now=this.origin+(this.log.at(-1)?.at??0)){if(this.shuffles<=0||this.allFound)return false;this.shuffles--;this.log.push({at:this.time(now)});this.board=this.freshBoard();return true}
 }
