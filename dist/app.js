@@ -13,7 +13,7 @@ const track=document.querySelector('.timer-track'),comboTrack=document.querySele
 const slots=document.querySelector('.slots');
 for(let i=0;i<SIZE*SIZE;i++)slots.append(el('div','slot'));
 // First release is song-only. The reusable engine remains independent of its dataset.
-const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'発見した曲',glyph:'曲',key:'oshi-song-rush-best-v1',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
+const config={title:'曲名ラッシュ',entries:SONG_TITLES,unit:'曲',noun:'曲名',history:'見つけた曲',glyph:'曲',key:'oshi-song-rush-best-v1',tagline:'90秒でシングル表題曲を見つけよう。',description:'AKB48の歴代シングル表題曲を作ろう。',ready:'曲名が完成すると自動で正解！',done:'全曲発見！',file:'kyokumei-rush-result.png',options:{tokenize:songTokens,flexible:true}},sound=new GameAudio();
 let best=readBrowserBest(config.key);
 const newGame=()=>new GameEngine(config.entries,seededRandom(crypto.getRandomValues(new Uint32Array(1))[0]),config.options);
 let game=newGame(),state='idle',selected=[],deadline=0,lockedUntil=0,clock=0,roundToken=0,lastSecond=-1,callTimeout=0,toastTimeout=0,dialogKind='',lastResult=readLastResult();
@@ -63,8 +63,8 @@ function drawSelection(){
  }
  const answer=$('answerSlots');answer.replaceChildren();
  selected.forEach(id=>{const t=game.lookup(id);if(t)answer.append(el('span','answer-char',t.ch))});
- if(!selected.length)answer.append(el('span','answer-placeholder','ブロックをタップ'));
- $('selectionCount').textContent=selected.length+'ブロック';
+ if(!selected.length)answer.append(el('span','answer-placeholder','順番にタップしよう'));
+ $('selectionCount').textContent=selected.length+'個';
  if(selected.length)answer.scrollLeft=answer.scrollWidth;
  $('undoBtn').disabled=$('clearBtn').disabled=state!=='playing'||!selected.length;
 }
@@ -75,7 +75,7 @@ function historyNode(item){
 }
 function fillHistory(node){
  node.replaceChildren();
- if(!game.found.length){const empty=el('div','empty-found');empty.append(el('span','empty-star','✧'),el('p','','見つけた'+config.noun+'がここに並びます。'));node.append(empty)}
+ if(!game.found.length){const empty=el('div','empty-found');empty.append(el('span','empty-star','✧'),el('p','','見つけた'+config.unit+'がここに並びます。'));node.append(empty)}
  else for(const item of [...game.found].reverse())node.append(historyNode(item));
 }
 function drawHistory(){
@@ -103,7 +103,7 @@ function drawCombo(now=performance.now(),reset=false){
  const seconds=running?remaining/1000:0, displayed=running?Math.ceil(seconds*10)/10:game.found.length?0:COMBO_SECONDS;
  const label=displayed.toFixed(1);
  if(time.firstChild?.textContent!==label)time.replaceChildren(document.createTextNode(label),el('span','','秒'));
- const msg=running?'次の正解で得点 ×'+multiplier(game.combo+1):state==='ended'?'ゲーム終了':game.found.length?'次の正解でコンボ再開':'最初の正解からスタート';
+ const msg=running?'次の正解は得点'+multiplier(game.combo+1)+'倍':state==='ended'?'ゲーム終了':game.found.length?'次の正解からコンボ再スタート':'1曲正解するとスタート';
  if(hint.textContent!==msg)hint.textContent=msg;
  comboTrack.setAttribute('aria-valuenow',String(Math.ceil(seconds*10)/10));
  if(reset){fill.style.transition='none';fill.style.width=(remaining/COMBO_MS*100)+'%';void fill.offsetWidth;fill.style.transition=''}else fill.style.width=(remaining/COMBO_MS*100)+'%';
@@ -112,7 +112,7 @@ function refresh(animate=false){drawBoard({animate});drawSelection();drawHUD();d
 function stillPlaying(){
  if(state!=='playing')return false;
  const now=performance.now();if(now>=deadline){endGame();return false}
- if(game.expireCombo(now)){drawHUD();drawCombo(now);feedback('コンボ終了。次の正解から再開！','bad')}
+ if(game.expireCombo(now)){drawHUD();drawCombo(now);feedback('コンボが途切れました。次の正解から再スタート！','bad')}
  return now>=lockedUntil;
 }
 function choose(id){
@@ -121,7 +121,7 @@ function choose(id){
  const token=game.lookup(id);if(!token)return;
  const idx=selected.indexOf(id);
  if(idx>=0){sound.tap(true);selected.splice(idx,1);drawSelection();feedback('');return}
- if(selected.length>=game.maxLength){feedback('1つ戻すか、クリアして選び直そう。','bad');return}
+ if(selected.length>=game.maxLength){feedback('これ以上は選べません。1つ戻すか、クリアしよう。','bad');return}
  sound.tap();
  const tile=tileNodes.get(id);if(tile&&!motion.matches){animateClass(tile,'press-pop')}
  selected.push(id);
@@ -133,7 +133,7 @@ function choose(id){
   if(result.done)endGame(true);
  }else{
   drawSelection();
-  if(result.type==='duplicate')feedback('発見済み：'+result.name+'。別の'+config.noun+'を見つけよう。','bad');
+  if(result.type==='duplicate')feedback('「'+result.name+'」はもう見つけた曲です。','bad');
   else feedback('');
  }
 }
@@ -141,11 +141,11 @@ function clearSelection(){if(!stillPlaying())return;sound.tap(true);selected=[];
 function undo(){if(!stillPlaying()||!selected.length)return;sound.tap(true);selected.pop();drawSelection();feedback('')}
 function shuffle(){
  if(!stillPlaying()||!game.shuffle())return;
- sound.play('drop',{volume:.8});selected=[];settleBoard();drawBoard({animate:true});drawSelection();drawHUD();feedback('盤面をシャッフルしました。');
+ sound.play('drop',{volume:.8});selected=[];settleBoard();drawBoard({animate:true});drawSelection();drawHUD();feedback('ブロックをシャッフルしました。');
 }
 function animateClass(node,cls){node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
 function celebrate(item,refreshed){
- feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(refreshed?' · 盤面更新':''),'good');
+ feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(refreshed?' · ブロック入れ替え':''),'good');
  $('scoreDelta').textContent='+'+fmt(item.earned);animateClass($('scoreDelta'),'burst');animateClass($('stageFlash'),'flash');
  $('callLabel').textContent=item.combo>1?item.combo+' COMBO':'SONG FOUND!';
  $('callName').textContent=item.name;$('callScore').textContent='+'+fmt(item.earned)+'  ×'+multiplier(item.combo);
@@ -180,7 +180,7 @@ function start(){
   state='playing';sound.setPlaying(true);$('startOverlay').hidden=true;$('countdown').hidden=true;deadline=performance.now()+ROUND_SECONDS*1000;lastSecond=-1;refresh();tick();clock=setInterval(tick,80);
  }step();
 }
-function tick(){if(state!=='playing')return;const now=performance.now(),remain=(deadline-now)/1000;if(remain<=0){endGame();return}drawTime(remain);if(game.expireCombo(now)){drawHUD();feedback('コンボ終了。次の正解から再開！','bad')}drawCombo(now)}
+function tick(){if(state!=='playing')return;const now=performance.now(),remain=(deadline-now)/1000;if(remain<=0){endGame();return}drawTime(remain);if(game.expireCombo(now)){drawHUD();feedback('コンボが途切れました。次の正解から再スタート！','bad')}drawCombo(now)}
 function endGame(completed=false){
  if(state!=='playing')return;state='ended';sound.setPlaying(false);sound.finish();clearInterval(clock);selected=[];releaseBoard();drawTime(completed?Math.max(0,(deadline-performance.now())/1000):0);best=updateBrowserBest(config.key,game.score,best);
  lastResult={score:game.score,maxCombo:game.maxCombo,found:game.found.length,completed,title:config.title,unit:config.unit,songs:game.found.slice(0,3).map(item=>item.name),entries:game.found.map(({name,combo,earned})=>({name,combo,earned}))};
@@ -194,11 +194,11 @@ async function copyResult(text,label='結果をコピーしました。'){
 function showResult(raw,live=false){
  const result=normalizeResult(raw);if(!result)return;
  if(previousMedia){retireResultFile(previousMedia);previousMedia=null}
- const body=openDialog('チャレンジ結果','result');
+ const body=openDialog('今回の結果','result');
  const shareURL=new URL(location.href);shareURL.hash='';shareURL.search='';
- const shareText=config.title+'で遊びました！\nAKB48のシングル曲で遊ぶ非公式パズル\nスコア '+fmt(result.score)+' / 最大コンボ '+result.maxCombo+'連 / 発見 '+result.found+'曲'+(result.songs.length?'\n発見した曲：'+result.songs.join(' / '):'')+'\nあなたは90秒で何曲わかる？\n#'+config.title+'\n'+shareURL.href;
+ const shareText=config.title+'で遊びました！\nAKB48のシングル曲で遊ぶ非公式パズル\nスコア '+fmt(result.score)+' / 最大コンボ '+result.maxCombo+'連 / 見つけた曲 '+result.found+'曲'+(result.songs.length?'\n'+result.songs.join(' / '):'')+'\nあなたは90秒で何曲わかる？\n#'+config.title+'\n'+shareURL.href;
  const layout=el('div','result-layout'),visual=el('div','result-visual'),actions=el('div','result-actions');
- const sr=el('p','sr-only','スコア '+fmt(result.score)+'点、最大コンボ '+result.maxCombo+'連、発見 '+result.found+'曲');
+ const sr=el('p','sr-only','スコア '+fmt(result.score)+'点、最大コンボ '+result.maxCombo+'連、見つけた曲 '+result.found+'曲');
  body.append(sr);layout.append(visual,actions);body.append(layout);
  let media;
  try{
@@ -206,7 +206,7 @@ function showResult(raw,live=false){
   const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。'+result.songs.join('、');img.src=media.dataURL;img.draggable=false;
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
- const summary=el('div','result-brief');summary.append(el('span','result-eyebrow','今回のスコア'),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲発見'));actions.append(summary);
+ const summary=el('div','result-brief');summary.append(el('span','result-eyebrow','スコア'),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
  const primaryActions=el('div','poster-buttons');actions.append(primaryActions);
  const pageURL=resultPageURL(result,location.href);
  if(media?.dataURL){
@@ -219,15 +219,15 @@ function showResult(raw,live=false){
  const fallback=el('div','save-fallback');fallback.append(el('p','save-note','スマホで保存できないときは、画像を長押しするか、保存用ページを開いてください。'));const status=el('p','save-status');status.id='resultSaveStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');fallback.append(status);
  const page=el('a','save-page-link','保存用ページを開く');page.href=pageURL;page.target='_blank';page.rel='noopener noreferrer';fallback.append(page);
  const copy=btn('plain-link','保存用URLをコピー',()=>copyResult(pageURL,'保存用URLをコピーしました。Chromeなどで開けます。'));fallback.append(copy);
- if(media?.downloadURL&&media.downloadURL!==media.dataURL){const alt=el('a','save-page-link alternate-download','別方式で保存');alt.href=media.dataURL;alt.download=RESULT_FILENAME;fallback.append(alt)}
+ if(media?.downloadURL&&media.downloadURL!==media.dataURL){const alt=el('a','save-page-link alternate-download','別の方法で保存');alt.href=media.dataURL;alt.download=RESULT_FILENAME;fallback.append(alt)}
  actions.append(fallback);
  const other=el('div','result-other-actions');other.append(btn('secondary','結果をコピー',()=>copyResult(shareText)),btn('primary replay-btn','もう一度遊ぶ',start));actions.append(other);
- if(result.entries.length){const details=el('details','result-track-details');details.append(el('summary','','発見した全曲を見る（'+result.found+'曲）'));const found=el('div','found-list result-list');for(const item of result.entries)found.append(historyNode(item));details.append(found);body.append(details)}
+ if(result.entries.length){const details=el('details','result-track-details');details.append(el('summary','','見つけた曲をすべて見る（'+result.found+'曲）'));const found=el('div','found-list result-list');for(const item of result.entries)found.append(historyNode(item));details.append(found);body.append(details)}
 }
 function help(){
  const body=openDialog('遊び方','help');
  const first=['曲','90秒で曲名を作る','1〜3文字のブロックを曲名の順にタップ。メジャー1st〜68thの表題曲（両A面を含む・34thを除く）を収録。空白や記号は省略します。'];
- for(const [symbol,title,detail] of [first,['⚡','10秒以内に次の'+config.noun+'を完成','正解から10秒以内に次の'+config.noun+'を作ればコンボ継続。正解するたびに猶予が10秒に戻ります。時間切れでコンボが0に戻りますが、得点はそのままです。'],['×3','コンボでハイスコアを狙う','2連で1.5倍、3連で2倍、4連で2.5倍、5連以上で3倍。使用ブロックが多い曲の得点は高くなります。'],['⤨','行き詰まったらシャッフル','各ゲーム2回まで。発見済みの'+config.noun+'は同じゲームで再得点できません。ヒントはありません。']]){
+ for(const [symbol,title,detail] of [first,['⚡','10秒以内に次の'+config.noun+'を完成','正解から10秒以内に次の'+config.noun+'を作るとコンボが続きます。正解するたびに残り時間は10秒に戻ります。間に合わないとコンボは0になりますが、得点は減りません。'],['×3','コンボでハイスコアを狙う','2連で1.5倍、3連で2倍、4連で2.5倍、5連以上で3倍。使用ブロックが多い曲の得点は高くなります。'],['⤨','行き詰まったらシャッフル','各ゲーム2回まで。一度見つけた曲は、同じゲームではもう得点になりません。']]){
   const row=el('div','rule-row'),desc=el('div');desc.append(el('strong','',title),el('small','',detail));row.append(el('span','rule-glyph',symbol),desc);body.append(row);
  }
  if(state==='playing')body.append(el('p','dialog-note','遊び方を表示中も時間は進みます。別のアプリ・タブに切り替えてもタイマーは止まりません。'));
@@ -240,7 +240,7 @@ function history(){
 }
 function terms(){
  const body=openDialog('利用・プライバシー','terms');
- body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。端末ベスト・前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
+ body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。ベストスコア・前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
  for(const [label,href] of [['公式ディスコグラフィー',SONGS_SOURCE],['GitHubプライバシーステートメント','https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement']]){const source=el('a','info-link',label);source.href=href;source.target='_blank';source.rel='noopener noreferrer';const row=el('div','source-link');row.append(source);body.append(row)}
 
 }
@@ -249,18 +249,18 @@ function applyMode(){
  $('brandTitle').textContent=config.title;$('brandGlyph').textContent=config.glyph;
  $('brandTagline').textContent='AKB48の曲で遊ぶ非公式パズル';$('brandLink').setAttribute('aria-label',config.title+' ホーム');
  $('startDescription').textContent='AKB48のシングル曲で遊ぶ非公式パズル（全'+config.entries.length+'曲）';
- $('selectionLabel').textContent='選択中の曲名';
- $('answerSlots').setAttribute('aria-label','選択中の曲名');document.querySelector('.game-area').setAttribute('aria-label','曲名パズル');
+ $('selectionLabel').textContent='選んだブロック';
+ $('answerSlots').setAttribute('aria-label','選んだブロック');document.querySelector('.game-area').setAttribute('aria-label','曲名パズル');
  $('undoBtn').setAttribute('aria-label','1ブロック戻す');$('undoBtn').title='1ブロック戻す';
  $('foundUnit').textContent=config.unit;$('historyHeading').textContent=config.history;
- $('ruleOneTitle').textContent='曲名を作る';$('ruleOneCopy').textContent='1〜3文字のブロックを順番にタップ。シングル表題曲で自動正解。';
- $('ruleTwoCopy').textContent='正解から10秒以内に次の'+config.noun+'を作るとコンボ継続。';
+ $('ruleOneTitle').textContent='曲名を作る';$('ruleOneCopy').textContent='1〜3文字のブロックを順番にタップ。曲名が完成すると正解。';
+ $('ruleTwoCopy').textContent='正解から10秒以内に次の'+config.noun+'を作るとコンボが続く。';
  const url=new URL(location.href);url.searchParams.delete('mode');url.hash='';
  window.history.replaceState(null,'',url.href);$('brandLink').href=url.href;
 }
 function askRestart(){
  if(state!=='playing')return;const body=openDialog('ゲームをやり直す？','restart');
- body.append(el('p','','現在のスコア・発見した項目はリセットされます。確認中も時間は進みます。'));
+ body.append(el('p','','ここまでのスコアと見つけた曲は消えます。この画面を開いている間も時間は進みます。'));
  const row=el('div','dialog-actions');row.append(btn('secondary','続ける',closeDialog),btn('primary','やり直す',start));body.append(row);
 }
 function soundHUD(){
@@ -271,7 +271,7 @@ function soundHUD(){
 }
 function audioSettings(){
  const body=openDialog('音量設定','audio');
- body.append(el('p','audio-intro','プチッと弾ける効果音を主役に。BGMは控えめに設定できます。'));
+ body.append(el('p','audio-intro','効果音とBGMの音量を別々に調整できます。'));
  for(const [key,label,description] of [['effects','効果音','タップ・正解・落下の音'],['bgm','BGM','ゲーム中の静かな音楽']]){
   const wrap=el('div','volume-row'), head=el('div','volume-head'),title=el('label','',label),number=el('output','',sound.settings[key]+'%'),range=el('input','volume-slider');
   range.type='range';range.id='volume-'+key;range.min='0';range.max='100';range.step='1';range.value=String(sound.settings[key]);title.htmlFor=range.id;

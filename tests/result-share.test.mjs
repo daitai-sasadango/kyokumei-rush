@@ -45,7 +45,7 @@ const drawing=new Proxy({}, {get:(obj,key)=>key==='fillText'?(text)=>rendered.pu
 globalThis.document={createElement:()=>({getContext:()=>drawing})};
 createResultImage(result);
 assert.ok(rendered.includes('曲名ラッシュ'));
-assert.ok(rendered.includes('90秒チャレンジ完了'));
+assert.ok(rendered.includes('90秒チャレンジ'));
 assert.ok(rendered.includes('#曲名ラッシュ'));
 assert.ok(!rendered.some(text=>text.includes('自己ベスト')));
 delete globalThis.document;
