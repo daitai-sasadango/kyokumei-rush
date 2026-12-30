@@ -1,8 +1,9 @@
 import {GameEngine,SIZE,ROUND_SECONDS,COMBO_SECONDS,COMBO_MS,seededRandom,multiplier} from './engine.js';
 import {SONG_TITLES,songTokens,SONGS_AS_OF,SONGS_SOURCE} from './songs.js';
-import {createResultImage} from './result.js';
+import {createResultImage,fontsReady} from './result.js';
+import {titleFor,promotion} from './titles.js';
 import {GameAudio} from './audio.js';
-import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile} from './result-share.js';
+import {normalizeResult,getResultFile,canShareImage,resultPageURL,RESULT_FILENAME,readLastResult,writeLastResult,retireResultFile,siteLabel,playURL,shareText,xPostURL} from './result-share.js';
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ja-JP');
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const btn=(cls,label,action)=>{const e=el('button',cls,label);e.type='button';e.addEventListener('click',action);return e};
@@ -144,11 +145,12 @@ function shuffle(){
 }
 function animateClass(node,cls){node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
 function celebrate(item,refreshed){
- feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(refreshed?' · ブロック入れ替え':''),'good');
+ const up=promotion(game.score-item.earned,game.score);
+ feedback(item.name+'　+'+fmt(item.earned)+'点'+(item.combo>1?' · '+item.combo+' COMBO':'')+(up?' · '+up:refreshed?' · ブロック入れ替え':''),'good');
  $('scoreDelta').textContent='+'+fmt(item.earned);animateClass($('scoreDelta'),'burst');animateClass($('stageFlash'),'flash');
- $('callLabel').textContent=item.combo>1?item.combo+' COMBO':'SONG FOUND!';
+ $('callLabel').textContent=up||(item.combo>1?item.combo+' COMBO':'SONG FOUND!');
  $('callName').textContent=item.name;$('callScore').textContent='+'+fmt(item.earned)+'  ×'+multiplier(item.combo);
- animateClass($('correctCall'),'show');clearTimeout(callTimeout);callTimeout=setTimeout(()=>$('correctCall').classList.remove('show'),650);
+ $('correctCall').classList.toggle('promoted',Boolean(up));animateClass($('correctCall'),'show');clearTimeout(callTimeout);callTimeout=setTimeout(()=>$('correctCall').classList.remove('show'),up?950:650);
  burstParticles(item.combo);
 }
 let particles=[],fxFrame=0,prevFrame=0;
@@ -194,33 +196,34 @@ function showResult(raw,live=false){
  const result=normalizeResult(raw);if(!result)return;
  if(previousMedia){retireResultFile(previousMedia);previousMedia=null}
  const body=openDialog('今回の結果','result');
- const shareURL=new URL(location.href);shareURL.hash='';shareURL.search='';
- const shareText=config.title+'で遊びました！\nAKB48のシングル曲で遊ぶ非公式パズル\nスコア '+fmt(result.score)+' / 最大コンボ '+result.maxCombo+'連 / 見つけた曲 '+result.found+'曲'+(result.songs.length?'\n'+result.songs.join(' / '):'')+'\nあなたは90秒で何曲わかる？\n#'+config.title+'\n'+shareURL.href;
+ const text=shareText(result)+'\n'+playURL(location.href),title=titleFor(result);
  const layout=el('div','result-layout'),visual=el('div','result-visual'),actions=el('div','result-actions');
  const sr=el('p','sr-only','スコア '+fmt(result.score)+'点、最大コンボ '+result.maxCombo+'連、見つけた曲 '+result.found+'曲');
  body.append(sr);layout.append(visual,actions);body.append(layout);
  let media;
  try{
-  media=getResultFile(createResultImage(result));previousMedia=media;
+  media=getResultFile(createResultImage(result,{site:siteLabel(location.href)}));previousMedia=media;
   const img=el('img','result-poster');img.alt='曲名ラッシュ：スコア '+fmt(result.score)+'点、'+result.maxCombo+'コンボ、'+result.found+'曲。'+result.songs.join('、');img.src=media.dataURL;img.draggable=false;
   visual.append(img);
  }catch{visual.append(el('p','save-warning','画像を生成できませんでした。保存用ページで再表示できます。'))}
- const summary=el('div','result-brief');summary.append(el('span','result-eyebrow','スコア'),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
+ const summary=el('div','result-brief');summary.append(el('span','result-eyebrow',title.name),el('strong','result-mini-score',fmt(result.score)),el('div','result-mini-stats',result.maxCombo+'コンボ  ・  '+result.found+'曲'));actions.append(summary);
+ if(title.goal)actions.append(el('p','next-title',title.goal));
  const primaryActions=el('div','poster-buttons');actions.append(primaryActions);
  const pageURL=resultPageURL(result,location.href);
  if(media?.dataURL){
   const save=el('a','primary action-link','画像を保存');save.href=media.downloadURL;save.download=RESULT_FILENAME;save.id='saveResultImage';
   save.addEventListener('click',()=>{$('resultSaveStatus').textContent='保存が始まらない場合は、下の保存用ページまたは画像の長押しをお試しください。'});primaryActions.append(save);
   if(canShareImage(media.file)){
-   primaryActions.append(btn('secondary','画像を共有',async()=>{try{await navigator.share({files:[media.file],title:config.title,text:shareText})}catch(e){if(e.name!=='AbortError'){const status=$('resultSaveStatus');if(status)status.textContent='端末の共有が利用できません。画像の長押しまたは保存用ページをお試しください。'}}}));
+   primaryActions.append(btn('secondary','画像を共有',async()=>{try{await navigator.share({files:[media.file],title:config.title,text})}catch(e){if(e.name!=='AbortError'){const status=$('resultSaveStatus');if(status)status.textContent='端末の共有が利用できません。画像の長押しまたは保存用ページをお試しください。'}}}));
   }
  }
- const fallback=el('div','save-fallback');fallback.append(el('p','save-note','スマホで保存できないときは、画像を長押しするか、保存用ページを開いてください。'));const status=el('p','save-status');status.id='resultSaveStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');fallback.append(status);
+ const post=el('a','secondary action-link x-post','Xに投稿');post.href=xPostURL(result,location.href);post.target='_blank';post.rel='noopener noreferrer';primaryActions.append(post);
+ const other=el('div','result-other-actions');other.append(btn('secondary','結果をコピー',()=>copyResult(text)),btn('primary replay-btn','もう一度遊ぶ',start));actions.append(other);
+ const fallback=el('div','save-fallback');fallback.append(el('p','save-note','Xに投稿するときは、先に画像を保存して、投稿画面で付けてください。'));fallback.append(el('p','save-note','スマホで保存できないときは、画像を長押しするか、保存用ページを開いてください。'));const status=el('p','save-status');status.id='resultSaveStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');fallback.append(status);
  const page=el('a','save-page-link','保存用ページを開く');page.href=pageURL;page.target='_blank';page.rel='noopener noreferrer';fallback.append(page);
  const copy=btn('plain-link','保存用URLをコピー',()=>copyResult(pageURL,'保存用URLをコピーしました。Chromeなどで開けます。'));fallback.append(copy);
  if(media?.downloadURL&&media.downloadURL!==media.dataURL){const alt=el('a','save-page-link alternate-download','別の方法で保存');alt.href=media.dataURL;alt.download=RESULT_FILENAME;fallback.append(alt)}
  actions.append(fallback);
- const other=el('div','result-other-actions');other.append(btn('secondary','結果をコピー',()=>copyResult(shareText)),btn('primary replay-btn','もう一度遊ぶ',start));actions.append(other);
  if(result.entries.length){const details=el('details','result-track-details');details.append(el('summary','','見つけた曲をすべて見る（'+result.found+'曲）'));const found=el('div','found-list result-list');for(const item of result.entries)found.append(historyNode(item));details.append(found);body.append(details)}
 }
 function help(){
@@ -239,7 +242,7 @@ function history(){
 }
 function terms(){
  const body=openDialog('利用・プライバシー','terms');
- body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
+ body.append(el('p','','曲名パズルは'+SONGS_AS_OF.replaceAll('-','/')+'時点のメジャーシングル1st〜68th表題曲・全'+SONG_TITLES.length+'曲。両A面は個別収録。34thは曲名が長いため対象外です。記号・空白はブロックから省略し、正解時には正式表記で表示します。'),el('p','','有志による非公式ファンゲームで、AKB48およびその運営・所属事務所とは関係ありません。公式の写真・ロゴ・楽曲音源・歌詞は使用していません。効果音とBGMはオリジナルの生成音源です。'),el('p','','ログインや通信によるランキングはありません。前回の結果・音量設定はこのブラウザ内に保存され、他端末・他のブラウザとは同期しません。ブラウザのデータ消去などで記録は失われる場合があります。「研究生」「選抜メンバー」「センター」などのポジションは点数に応じたゲーム内の称号で、実在のメンバーや活動とは関係ありません。スコア画像・保存用URLは端末で生成され、認証済みの記録ではありません。共有は利用者ご自身で行います。'),el('p','','このゲームは氏名やメールアドレスの入力、広告・独自のアクセス解析、スコアのサーバー送信を行いません。公開先のGitHub Pagesでは、セキュリティ確保のためアクセス元IPアドレスがGitHubに記録・保存されます。保存用URLの断片にはスコアと一部曲名が含まれます。'));
  for(const [label,href] of [['公式ディスコグラフィー',SONGS_SOURCE],['GitHubプライバシーステートメント','https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement']]){const source=el('a','info-link',label);source.href=href;source.target='_blank';source.rel='noopener noreferrer';const row=el('div','source-link');row.append(source);body.append(row)}
 
 }
@@ -285,7 +288,7 @@ function audioSettings(){
 }
 $('soundToggle').addEventListener('click',()=>{const on=sound.settings.muted||(sound.settings.effects===0&&sound.settings.bgm===0);sound.update(on?{muted:false,...(sound.settings.effects===0&&sound.settings.bgm===0?{effects:70,bgm:12}:{})}:{muted:true});soundHUD();if(on)void sound.unlock()});
 $('audioSettings').addEventListener('click',()=>{void sound.unlock();audioSettings()});
-$('lastResultBtn').hidden=!lastResult;$('lastResultBtn').addEventListener('click',()=>{if(lastResult)showResult(lastResult)});
+$('lastResultBtn').hidden=!lastResult;$('lastResultBtn').addEventListener('click',()=>{if(lastResult)fontsReady.then(()=>showResult(lastResult))});
 $('startBtn').addEventListener('click',start);$('startHelp').addEventListener('click',help);$('helpBtn').addEventListener('click',help);
 $('undoBtn').addEventListener('click',undo);$('clearBtn').addEventListener('click',clearSelection);$('shuffleBtn').addEventListener('click',shuffle);
 $('historyBtn').addEventListener('click',history);$('restartBtn').addEventListener('click',askRestart);$('termsBtn').addEventListener('click',terms);$('dialogClose').addEventListener('click',closeDialog);

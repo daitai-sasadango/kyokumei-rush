@@ -32,6 +32,12 @@ export async function preparePages({baseUrl, source, output}) {
   html=html.replaceAll('content="./ogp.png"',`content="${ogp}"`)
     .replace('<!-- PAGES_CANONICAL -->',`<meta property="og:url" content="${canonical}">\n<link rel="canonical" href="${canonical}">`);
   await writeFile(indexPath,html);
+  // Same game without link-card metadata, linked from score posts so X lets players attach the result image.
+  const play=(await readFile(join(source,'index.html'),'utf8'))
+    .replace(/^<meta (?:property="og:|name="twitter:)[^>]*>\n/gm,'')
+    .replace('<!-- PAGES_CANONICAL -->','<meta name="robots" content="noindex">');
+  if (/og:|twitter:/.test(play)) throw new Error('Link card metadata left in play.html');
+  await writeFile(join(output,'play.html'),play);
   await writeFile(join(output,'.nojekyll'),'');
   return base.href;
 }

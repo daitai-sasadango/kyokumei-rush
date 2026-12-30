@@ -1,9 +1,14 @@
 // Original artwork, drawn locally. 4:5 for social feeds, no external images/fonts.
-import {SONG_TITLES} from './songs.js';
-const font='"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
-const numfont='Arial,Helvetica,system-ui,sans-serif';
+import {TITLES,titleFor} from './titles.js';
+const font='"KR Rounded","Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif';
+const numfont='"KR Rounded",Arial,Helvetica,system-ui,sans-serif';
 const format=n=>Number(n).toLocaleString('ja-JP');
-export function createResultImage(result) {
+// Canvas text does not wait for web fonts by itself. Give up after a few seconds and draw with a device font.
+export const fontsReady=globalThis.document?.fonts?Promise.race([
+ Promise.all([500,700,900].map(w=>document.fonts.load(w+' 20px "KR Rounded"','曲A1'))).catch(()=>{}),
+ new Promise(done=>setTimeout(done,4000))
+]):Promise.resolve();
+export function createResultImage(result,{site=''}={}) {
  const c=document.createElement('canvas');c.width=1080;c.height=1350;
  const ctx=c.getContext('2d'),W=c.width,H=c.height;
  const palette={ink:'#10142e',paper:'#f9f7ff',cyan:'#85f5e8',violet:'#aeb4ff',pink:'#ffb9dc',dim:'#b4b9df',gold:'#ffe6a5'};
@@ -32,19 +37,21 @@ export function createResultImage(result) {
  txt('AKB48のシングル曲で遊ぶ非公式パズル',210,190,26,palette.dim,700,'left',740);
  line(93,231,987,231,'#bdc5ff40',2);
  // Main score reads first at any thumbnail size.
- const badgeText=result.completed?'全曲コンプリート':'90秒チャレンジ';
- const badgeColor=result.completed?palette.gold:palette.cyan;
- round(93,261,425,56,28,badgeColor);
- star(124,289,12,palette.ink);
- txt(badgeText,153,289,31,palette.ink,900,'left',346);
- txt('TOTAL SCORE',96,367,31,palette.dim,800,'left',400,numfont);
+ const {name:title,comment,level,top:isTop}=titleFor(result),badgeColor=isTop?palette.gold:palette.cyan;
+ ctx.font='950 46px '+font;
+ round(93,246,Math.min(890,ctx.measureText(title).width+104),74,37,badgeColor);
+ star(133,283,16,palette.ink);
+ txt(title,163,285,46,palette.ink,950,'left',785);
+ txt('今回のポジション',984,285,26,palette.dim,750,'right',300);
+ txt(comment,96,356,33,palette.paper,850,'left',885);
  const scoreText=format(score);
  const sg=ctx.createLinearGradient(100,386,970,547);sg.addColorStop(0,'#fff');sg.addColorStop(.45,'#fff0b8');sg.addColorStop(1,'#77f4e7');
- ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,468,scoreText.length>7?141:189,sg,950,'left',895,numfont);ctx.shadowBlur=0;
- // Meter shows the factual count, not a fabricated rank.
- const meter=found/SONG_TITLES.length;
- round(96,566,888,12,6,'#5f638953');
- if(meter>0)round(96,566,Math.max(7,888*Math.min(1,meter)),12,6,edge);
+ ctx.shadowColor='#6fe9de44';ctx.shadowBlur=22;txt(scoreText,91,477,scoreText.length>7?141:189,sg,950,'left',800,numfont);
+ const scoreEnd=91+ctx.measureText(scoreText).width;ctx.shadowBlur=0;
+ txt('点',scoreEnd+14,518,58,palette.gold,900);
+ // Seven steps from the audition to the top position, filled up to this round's position.
+ const steps=TITLES.length-1,gap=10,stepW=(888-gap*(steps-1))/steps;
+ for(let i=0;i<steps;i++)round(96+i*(stepW+gap),566,stepW,14,7,i<level?edge:'#5f638953');
  // Side-by-side data blocks; no extra decorative badges.
  const statY=610,statH=171;
  for(const [x,label,val,suffix,color] of [[96,'最大コンボ',combo,'連',palette.pink],[552,'見つけた曲',found,'曲',palette.cyan]]){
@@ -71,6 +78,7 @@ export function createResultImage(result) {
  for(const x of [65,1015]){ctx.beginPath();ctx.arc(x,1101,14,0,Math.PI*2);ctx.fillStyle='#1d2440';ctx.fill();ctx.strokeStyle='#9badce4a';ctx.stroke()}
  txt('90秒で、何曲わかる？',96,1152,43,palette.paper,950,'left',880);
  txt('#曲名ラッシュ',96,1213,35,palette.cyan,850,'left',880);
+ if(site)txt(site,96,1261,27,palette.paper,700,'left',620,numfont);
  txt('非公式ファンゲーム',984,1261,23,palette.dim,650,'right',430);
  star(965,1155,18,palette.gold);star(932,1184,9,palette.pink);
  return c;

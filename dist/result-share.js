@@ -1,5 +1,6 @@
 import {SONG_TITLES,songKey} from './songs.js';
 import {points} from './engine.js';
+import {titleFor} from './titles.js';
 const allowed=new Set(SONG_TITLES);
 const limit=(n,max)=>Number.isFinite(Number(n))?Math.max(0,Math.min(max,Math.floor(Number(n)))):0;
 export const LAST_RESULT_KEY='oshi-song-rush-last-result-v2';
@@ -24,6 +25,18 @@ export function normalizeResult(raw={}){
 }
 export function resultPageURL(result,base){
  const u=new URL('./card.html',base);const r=normalizeResult(result);if(!r)throw Error('Invalid result');u.hash=encodeURIComponent(JSON.stringify({score:r.score,maxCombo:r.maxCombo,found:r.found,songs:r.songs}));return u.toString();
+}
+// Posts link to play.html, a copy of the game without link-card metadata (made by build:pages).
+// X cannot attach an image while a link card is shown, and the result image is the point of the post.
+export function playURL(base){const u=new URL('./play.html',base);u.search='';u.hash='';return u.toString()}
+export function siteLabel(base){const u=new URL('./',base);return (u.host+u.pathname).replace(/\/$/,'')}
+export function shareText(result){
+ const r=normalizeResult(result);if(!r)throw Error('Invalid result');
+ const title=titleFor(r);
+ return '曲名ラッシュ、今回のポジションは「'+title.name+'」！\n'+title.comment+'\n'+r.score.toLocaleString('ja-JP')+'点・'+r.found+'曲・最大'+r.maxCombo+'コンボ\n\nAKB48のシングル曲、90秒で何曲わかる？\n#曲名ラッシュ';
+}
+export function xPostURL(result,base){
+ const u=new URL('https://x.com/intent/post');u.searchParams.set('text',shareText(result)+'\n'+playURL(base));return u.toString();
 }
 export function decodeResultHash(hash){
  if(typeof hash!=='string'||hash.length>4096||hash.length<2)return null;
